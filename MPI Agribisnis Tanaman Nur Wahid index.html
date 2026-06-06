@@ -1,0 +1,2287 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MPI - Kewirausahaan Agribisnis Tanaman</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        agriGreen: {
+                            50: '#f1f8f3',
+                            100: '#ddeee1',
+                            500: '#2E7D32',
+                            600: '#256428',
+                            700: '#1b4a1e',
+                            900: '#0f2c12',
+                        },
+                        agriGold: {
+                            500: '#F9A825',
+                            600: '#f57f17',
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Font Awesome untuk Icon -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            transition: background-color 0.3s, color 0.3s;
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+        .dark ::-webkit-scrollbar-track {
+            background: #1e293b;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #2E7D32;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #1b4a1e;
+        }
+        /* Animasi transisi antar menu */
+        .fade-in {
+            animation: fadeIn 0.4s ease-out forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-900 dark:text-slate-100 min-h-screen flex flex-col overflow-x-hidden">
+
+<script>
+    // Sintesis audio menggunakan Web Audio API untuk tombol suara dan musik latar minimalis
+    class AudioEngine {
+        constructor() {
+            this.ctx = null;
+            this.musicInterval = null;
+            this.isMusicPlaying = false;
+            this.muted = false;
+        }
+        
+        init() {
+            if (!this.ctx) {
+                this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+        }
+
+        playClick() {
+            if (this.muted) return;
+            this.init();
+            try {
+                let osc = this.ctx.createOscillator();
+                let gain = this.ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(600, this.ctx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(150, this.ctx.currentTime + 0.1);
+                gain.gain.setValueAtTime(0.15, this.ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + 0.1);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start();
+                osc.stop(this.ctx.currentTime + 0.1);
+            } catch (e) {}
+        }
+
+        playSuccess() {
+            if (this.muted) return;
+            this.init();
+            try {
+                let now = this.ctx.currentTime;
+                [523.25, 659.25, 783.99, 1046.50].forEach((freq, index) => {
+                    let osc = this.ctx.createOscillator();
+                    let gain = this.ctx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(freq, now + index * 0.08);
+                    gain.gain.setValueAtTime(0.1, now + index * 0.08);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + index * 0.08 + 0.2);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now + index * 0.08);
+                    osc.stop(now + index * 0.08 + 0.2);
+                });
+            } catch (e) {}
+        }
+
+        playWrong() {
+            if (this.muted) return;
+            this.init();
+            try {
+                let osc = this.ctx.createOscillator();
+                let gain = this.ctx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(180, this.ctx.currentTime);
+                osc.frequency.linearRampToValueAtTime(90, this.ctx.currentTime + 0.3);
+                gain.gain.setValueAtTime(0.15, this.ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + 0.3);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start();
+                osc.stop(this.ctx.currentTime + 0.3);
+            } catch (e) {}
+        }
+
+        toggleMusic() {
+            this.init();
+            if (this.isMusicPlaying) {
+                this.stopMusic();
+            } else {
+                this.startMusic();
+            }
+        }
+
+        startMusic() {
+            if (this.muted) return;
+            this.isMusicPlaying = true;
+            let playNote = (freq, duration, type = 'sine', volume = 0.03) => {
+                if (!this.isMusicPlaying || this.muted) return;
+                try {
+                    let osc = this.ctx.createOscillator();
+                    let gain = this.ctx.createGain();
+                    osc.type = type;
+                    osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+                    gain.gain.setValueAtTime(volume, this.ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start();
+                    osc.stop(this.ctx.currentTime + duration);
+                } catch(e){}
+            };
+
+            // Loop melodi latar belakang sederhana nan menenangkan
+            let notes = [261.63, 329.63, 392.00, 440.00, 349.23, 392.00, 523.25, 392.00]; // Melodi C major & F major
+            let step = 0;
+            this.musicInterval = setInterval(() => {
+                if (step % 2 === 0) {
+                    playNote(notes[Math.floor(step / 2) % notes.length], 2.5, 'sine', 0.02);
+                }
+                // Tambahan ketukan bass lembut
+                if (step % 4 === 0) {
+                    playNote(130.81, 1.5, 'triangle', 0.03); 
+                }
+                step++;
+            }, 1000);
+        }
+
+        stopMusic() {
+            this.isMusicPlaying = false;
+            if (this.musicInterval) {
+                clearInterval(this.musicInterval);
+            }
+        }
+    }
+
+    const sound = new AudioEngine();
+</script>
+
+<script>
+    // State Aplikasi
+    const appState = {
+        user: {
+            name: '',
+            school: '',
+            gender: '' // 'L' atau 'P'
+        },
+        progress: {
+            tujuan: false,
+            materiRead: [false, false, false, false, false],
+            videoWatched: false,
+            studiKasusDone: false,
+            gameScore: 0,
+            gameDone: false,
+            latihanScore: 0,
+            latihanDone: false,
+            evaluasiScore: null,
+            evaluasiDone: false,
+            refleksiDone: false
+        },
+        latihanJawaban: [],
+        evaluasiJawaban: [],
+        evaluasiSoalAcak: [],
+        studiKasusJawab: { q1: '', q2: '', q3: '' },
+        refleksiJawab: { q1: '', q2: '', q3: '' }
+    };
+
+    // Data Soal Latihan (5 Soal)
+    const daftarLatihan = [
+        {
+            id: 1,
+            tanya: "Apa yang dimaksud dengan wirausaha di bidang agribisnis tanaman?",
+            opsi: [
+                "Kegiatan jual beli tanah pertanian tanpa pengelolaan produksi.",
+                "Usaha pengelolaan proses budidaya tanaman dari hulu ke hilir untuk memperoleh keuntungan.",
+                "Bekerja sebagai buruh harian lepas di perkebunan besar milik negara.",
+                "Membeli alat pertanian canggih hanya untuk dipajang di halaman rumah."
+            ],
+            kunci: 1
+        },
+        {
+            id: 2,
+            tanya: "Berikut ini yang merupakan karakteristik utama seorang wirausahawan agribisnis tanaman adalah...",
+            opsi: [
+                "Takut mengambil risiko kegagalan panen.",
+                "Menyerah ketika terjadi perubahan cuaca ekstrim.",
+                "Inovatif, adaptif, dan berani mengambil risiko logis.",
+                "Hanya mengandalkan cara bertani tradisional tanpa inovasi teknologi."
+            ],
+            kunci: 2
+        },
+        {
+            id: 3,
+            tanya: "Contoh peluang usaha agribisnis tanaman di era modern perkotaan (urban farming) adalah...",
+            opsi: [
+                "Budidaya kelapa sawit skala besar berhektar-hektar.",
+                "Penyewaan alat traktor raksasa di perkotaan padat.",
+                "Budidaya sayuran hidroponik dengan sistem otomatisasi internet of things (IoT).",
+                "Pertanian padi konvensional tadah hujan."
+            ],
+            kunci: 2
+        },
+        {
+            id: 4,
+            tanya: "Mengapa inovasi produk seperti pengolahan hasil panen (agrokreatif) penting bagi wirausaha tanaman?",
+            opsi: [
+                "Agar kualitas produk menurun dan harga murah.",
+                "Untuk meningkatkan nilai tambah (value added) dan daya saing produk di pasar.",
+                "Agar proses pengemasan menjadi lebih rumit tanpa tujuan.",
+                "Menghindari pajak penjualan pertanian."
+            ],
+            kunci: 1
+        },
+        {
+            id: 5,
+            tanya: "Andi mengemas buah stroberi organik hasil kebunnya dengan kotak plastik transparan berlabel barcode dan info gizi. Hal ini menunjukkan karakter...",
+            opsi: [
+                "Konservatif",
+                "Monoton",
+                "Kreatif dan Berorientasi Pasar",
+                "Pesimistis"
+            ],
+            kunci: 2
+        }
+    ];
+
+    // Data Soal Evaluasi (10 Soal)
+    const daftarEvaluasi = [
+        {
+            id: 1,
+            tanya: "Inti dari kewirausahaan bidang agribisnis tanaman terletak pada...",
+            opsi: [
+                "Ketersediaan modal uang tunai yang melimpah tanpa keahlian.",
+                "Kemampuan menciptakan nilai tambah produk hayati melalui inovasi baru.",
+                "Kemudahan mendapatkan izin sewa lahan perkebunan pemerintah.",
+                "Ketergantungan penuh pada pupuk kimia sintetis buatan pabrik besar."
+            ],
+            kunci: 1
+        },
+        {
+            id: 2,
+            tanya: "Seseorang yang berani membuka usaha pembibitan tanaman hias unggul mandiri disebut...",
+            opsi: [
+                "Investor pasif agribisnis",
+                "Broker tanaman",
+                "Wirausahawan agribisnis tanaman",
+                "Konsumen produk hortikultura"
+            ],
+            kunci: 2
+        },
+        {
+            id: 3,
+            tanya: "Mengapa analisis risiko cuaca sangat krusial bagi wirausaha agribisnis tanaman?",
+            opsi: [
+                "Sifat produk pertanian yang sangat dipengaruhi oleh alam dan organisme pengganggu tanaman.",
+                "Supaya petani bisa memanipulasi cuaca secara buatan terus-menerus.",
+                "Karena harga pupuk selalu turun saat musim hujan tiba.",
+                "Agar wirausahawan tidak perlu mengelola usaha tanamannya secara langsung."
+            ],
+            kunci: 0
+        },
+        {
+            id: 4,
+            tanya: "Manakah contoh pemanfaatan teknologi modern pada agribisnis tanaman?",
+            opsi: [
+                "Mencangkul tanah secara manual menggunakan tenaga manusia saja.",
+                "Sistem irigasi tetes otomatis (drip irrigation) berbasis sensor kelembaban tanah.",
+                "Pengeringan padi di pinggir jalan umum beraspal.",
+                "Pemberian pestisida tanpa takaran dosis standar ilmiah."
+            ],
+            kunci: 1
+        },
+        {
+            id: 5,
+            tanya: "Karakter wirausaha 'disiplin dan konsisten' ditunjukkan dengan tindakan...",
+            opsi: [
+                "Melakukan pemupukan terjadwal sesuai fase tumbuh kembang tanaman.",
+                "Menjual hasil panen kapan saja saat diinginkan tanpa melihat komitmen pembeli.",
+                "Membeli bibit hanya saat ada promo diskon murah.",
+                "Mengabaikan kebersihan kebun karena menghemat tenaga."
+            ],
+            kunci: 0
+        },
+        {
+            id: 6,
+            tanya: "Peluang usaha berupa 'jasa konsultasi dan pembuatan instalasi hidroponik' menyasar segmen pasar...",
+            opsi: [
+                "Masyarakat desa terpencil dengan lahan luas.",
+                "Masyarakat urban/kota yang ingin berkebun tetapi memiliki keterbatasan lahan.",
+                "Industri pertambangan batu bara lepas pantai.",
+                "Perusahaan pengolahan kelapa sawit."
+            ],
+            kunci: 1
+        },
+        {
+            id: 7,
+            tanya: "Apa keuntungan utama menjual produk pertanian dalam bentuk olahan kering (misal: keripik pisang, simplisia herbal) dibanding produk segar?",
+            opsi: [
+                "Mengurangi berat timbangan penjualan produk.",
+                "Daya simpan (shelf life) lebih lama sehingga mempermudah distribusi dan pemasaran jarak jauh.",
+                "Menurunkan kualitas kandungan nutrisi asli dari bahan baku.",
+                "Menghilangkan kebutuhan akan kemasan plastik pelindung."
+            ],
+            kunci: 1
+        },
+        {
+            id: 8,
+            tanya: "Sikap pantang menyerah bagi wirausahawan pertanian diuji ketika...",
+            opsi: [
+                "Mendapatkan hasil keuntungan panen yang berlipat ganda.",
+                "Mengalami kerugian akibat bencana banjir bandang atau serangan hama tak terduga.",
+                "Menerima penghargaan sebagai pemuda pelopor pertanian nasional.",
+                "Produk dagangannya dibeli lunas oleh supermarket besar."
+            ],
+            kunci: 1
+        },
+        {
+            id: 9,
+            tanya: "Pemasaran digital (digital marketing) produk bibit tanaman buah langka dapat memperluas pasar hingga tingkat...",
+            opsi: [
+                "Lokasi satu rukun tetangga (RT) saja.",
+                "Satu dusun terdekat yang bertetangga.",
+                "Nasional (seluruh wilayah Indonesia) tanpa terhambat batas daerah fisik.",
+                "Hanya kelompok tani internal sendiri."
+            ],
+            kunci: 2
+        },
+        {
+            id: 10,
+            tanya: "Manfaat kewirausahaan bagi pembangunan ekonomi pedesaan di Indonesia adalah...",
+            opsi: [
+                "Meningkatkan urbanisasi besar-besaran ke kota metropolitan.",
+                "Membuka lapangan kerja baru sektor pertanian dan menekan angka pengangguran.",
+                "Meningkatkan ketergantungan pangan impor dari luar negeri.",
+                "Mengurangi minat pemuda desa untuk mempelajari teknologi pertanian."
+            ],
+            kunci: 1
+        }
+    ];
+
+    // Data Game Mencocokan Karakteristik
+    const gameData = [
+        { id: 1, left: "Kreatif", right: "Mampu menghasilkan ide-ide baru unik", matched: false },
+        { id: 2, left: "Disiplin", right: "Taat aturan dan konsisten merawat tanaman", matched: false },
+        { id: 3, left: "Inovatif", right: "Membuat pembaruan nilai tambah produk", matched: false },
+        { id: 4, left: "Mandiri", right: "Berdiri di atas kaki sendiri tanpa ketergantungan", matched: false },
+        { id: 5, left: "Berani Risiko", right: "Siap menghadapi ketidakpastian panen/pasar", matched: false }
+    ];
+</script>
+
+<!-- TOP BAR NAV (Akan disembunyikan di Layar Login) -->
+<nav id="app-navbar" class="hidden bg-white dark:bg-slate-800 shadow-md sticky top-0 z-40 px-4 py-3 transition-colors duration-200">
+    <div class="max-w-7xl mx-auto flex items-center justify-between">
+        <div class="flex items-center space-x-3">
+            <div class="w-10 h-10 bg-agriGreen-500 rounded-full flex items-center justify-center shadow-lg text-white font-bold text-lg">
+                <i class="fa-solid fa-seedling"></i>
+            </div>
+            <div>
+                <h1 class="text-sm md:text-base font-extrabold text-agriGreen-500 dark:text-agriGreen-100 tracking-wide leading-tight">MPI Agribisnis Tanaman</h1>
+                <p class="text-xs text-slate-500 dark:text-slate-400">SMK Kelas X - Kewirausahaan</p>
+            </div>
+        </div>
+
+        <!-- Controls & Profile -->
+        <div class="flex items-center space-x-3 md:space-x-6">
+            <!-- Progress Circle -->
+            <div class="hidden md:flex items-center space-x-2 bg-slate-100 dark:bg-slate-700 px-3 py-1.5 rounded-full text-xs">
+                <span class="font-semibold text-agriGreen-600 dark:text-agriGreen-100">Progres Belajar:</span>
+                <span id="nav-progress-percentage" class="font-bold text-agriGold-500">0%</span>
+            </div>
+
+            <!-- BGM Toggle -->
+            <button onclick="toggleMusic()" class="p-2 bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 rounded-full text-slate-600 dark:text-slate-300 transition" title="Musik Latar">
+                <i id="bgm-icon" class="fa-solid fa-volume-xmark"></i>
+            </button>
+
+            <!-- Dark Mode Toggle -->
+            <button onclick="toggleDarkMode()" class="p-2 bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 rounded-full text-slate-600 dark:text-slate-300 transition" title="Ganti Tema">
+                <i id="theme-icon" class="fa-solid fa-moon"></i>
+            </button>
+
+            <!-- User Badge -->
+            <div class="flex items-center space-x-2">
+                <div id="nav-user-avatar" class="w-8 h-8 rounded-full bg-agriGold-500 flex items-center justify-center text-white font-bold text-sm">
+                    U
+                </div>
+                <span id="nav-user-name" class="hidden lg:inline text-xs font-semibold max-w-[120px] truncate">User</span>
+            </div>
+
+            <!-- Home Button -->
+            <button onclick="sound.playClick(); showScreen('dashboard')" class="bg-agriGreen-500 text-white hover:bg-agriGreen-600 px-3 py-1.5 md:px-4 md:py-2 rounded-xl text-xs font-semibold shadow-md flex items-center space-x-1.5 transition">
+                <i class="fa-solid fa-house"></i>
+                <span class="hidden sm:inline">Dashboard</span>
+            </button>
+        </div>
+    </div>
+</nav>
+
+<!-- MAIN WRAPPER CONTAINER -->
+<main class="flex-grow w-full max-w-7xl mx-auto px-4 py-6">
+
+    <!-- SCREEN 1: LOGIN -->
+    <div id="screen-login" class="fade-in max-w-md mx-auto my-10 bg-white dark:bg-slate-800 shadow-2xl rounded-3xl overflow-hidden border border-slate-100 dark:border-slate-700">
+        <div class="bg-gradient-to-br from-agriGreen-500 to-agriGreen-700 px-6 py-8 text-white text-center relative">
+            <div class="absolute -top-10 -right-10 w-32 h-32 bg-white/10 rounded-full blur-xl"></div>
+            <div class="absolute -bottom-10 -left-10 w-32 h-32 bg-agriGold-500/20 rounded-full blur-xl"></div>
+            <div class="w-16 h-16 bg-white/20 backdrop-blur-md rounded-2xl mx-auto flex items-center justify-center mb-4 border border-white/20">
+                <i class="fa-solid fa-seedling text-3xl text-white"></i>
+            </div>
+            <h2 class="text-2xl font-bold tracking-tight">MPI Agribisnis</h2>
+            <p class="text-xs text-agriGreen-100 mt-1">Konsep Kewirausahaan di Bidang Agribisnis Tanaman (X SMK)</p>
+        </div>
+
+        <form id="form-login" onsubmit="handleLogin(event)" class="p-6 space-y-5">
+            <div>
+                <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Nama Lengkap</label>
+                <div class="relative">
+                    <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400">
+                        <i class="fa-solid fa-user"></i>
+                    </span>
+                    <input type="text" id="login-name" required class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-700 focus:ring-2 focus:ring-agriGreen-500 focus:border-transparent outline-none transition text-sm" placeholder="Masukkan nama lengkap Anda">
+                </div>
+            </div>
+
+            <div>
+                <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Asal Sekolah</label>
+                <div class="relative">
+                    <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400">
+                        <i class="fa-solid fa-school"></i>
+                    </span>
+                    <input type="text" id="login-school" required class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-700 focus:ring-2 focus:ring-agriGreen-500 focus:border-transparent outline-none transition text-sm" placeholder="Masukkan nama SMK Anda">
+                </div>
+            </div>
+
+            <div>
+                <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">Pilih Jenis Kelamin</label>
+                <div class="grid grid-cols-2 gap-4">
+                    <label class="relative flex flex-col items-center justify-center p-3 border-2 rounded-2xl cursor-pointer hover:border-agriGreen-500 transition-all text-slate-600 dark:text-slate-300 peer-checked:bg-agriGreen-50 hover:bg-slate-50 dark:hover:bg-slate-700/50" id="gender-male-label">
+                        <input type="radio" name="gender" value="L" required class="sr-only" onclick="selectGender('L')">
+                        <div class="w-12 h-12 rounded-full bg-blue-100 dark:bg-blue-900/40 flex items-center justify-center mb-1 text-blue-500 text-xl">
+                            <i class="fa-solid fa-user-tie"></i>
+                        </div>
+                        <span class="text-xs font-semibold">Laki-laki</span>
+                        <div class="absolute top-2 right-2 hidden text-agriGreen-500 text-xs" id="gender-male-check"><i class="fa-solid fa-circle-check"></i></div>
+                    </label>
+
+                    <label class="relative flex flex-col items-center justify-center p-3 border-2 rounded-2xl cursor-pointer hover:border-agriGreen-500 transition-all text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700/50" id="gender-female-label">
+                        <input type="radio" name="gender" value="P" required class="sr-only" onclick="selectGender('P')">
+                        <div class="w-12 h-12 rounded-full bg-pink-100 dark:bg-pink-900/40 flex items-center justify-center mb-1 text-pink-500 text-xl">
+                            <i class="fa-solid fa-user-graduate"></i>
+                        </div>
+                        <span class="text-xs font-semibold">Perempuan</span>
+                        <div class="absolute top-2 right-2 hidden text-agriGreen-500 text-xs" id="gender-female-check"><i class="fa-solid fa-circle-check"></i></div>
+                    </label>
+                </div>
+            </div>
+
+            <button type="submit" class="w-full bg-gradient-to-r from-agriGreen-500 to-agriGreen-600 hover:from-agriGreen-600 hover:to-agriGreen-700 text-white font-bold py-3 px-4 rounded-xl shadow-lg shadow-agriGreen-500/30 transition transform active:scale-[0.98] flex items-center justify-center space-x-2">
+                <span>Daftar & Masuk</span>
+                <i class="fa-solid fa-arrow-right"></i>
+            </button>
+        </form>
+    </div>
+
+    <!-- SCREEN 2: WELCOME / LANDING -->
+    <div id="screen-welcome" class="hidden fade-in max-w-5xl mx-auto my-6 bg-white dark:bg-slate-800 rounded-3xl overflow-hidden shadow-2xl border border-slate-100 dark:border-slate-700">
+        <!-- Banner Utama / Modern Agriculture Hero -->
+        <div class="relative bg-gradient-to-r from-agriGreen-900 to-slate-900 text-white min-h-[400px] flex items-center px-6 md:px-12 py-10 relative overflow-hidden">
+            <!-- Background Decorative Grid/Bubbles -->
+            <div class="absolute inset-0 opacity-20 bg-[radial-gradient(#2E7D32_1px,transparent_1px)] [background-size:16px_16px]"></div>
+            <div class="absolute top-1/4 right-1/4 w-80 h-80 bg-agriGreen-500 rounded-full filter blur-[100px] opacity-20"></div>
+
+            <div class="relative z-10 max-w-2xl space-y-6">
+                <!-- Badge Mapel -->
+                <div class="inline-flex items-center space-x-2 bg-agriGreen-500/20 backdrop-blur-md border border-agriGreen-500/30 text-agriGreen-100 px-3 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider">
+                    <i class="fa-solid fa-graduation-cap text-agriGold-500"></i>
+                    <span>Mata Pelajaran: Agribisnis Tanaman (Kelas X SMK)</span>
+                </div>
+
+                <h2 class="text-3xl md:text-5xl font-extrabold tracking-tight leading-tight">
+                    Kewirausahaan <br>
+                    <span class="text-transparent bg-clip-text bg-gradient-to-r from-agriGold-500 to-green-400">Agribisnis Tanaman</span>
+                </h2>
+
+                <p class="text-sm md:text-base text-slate-300 leading-relaxed">
+                    Eksplorasi langkah strategis memajukan produk agro-industri modern, pelajari karakter entrepreneur cerdas, temukan peluang agropreneur berkelanjutan berbasis Smart Farming, dan uji kemampuan berwirausaha Anda.
+                </p>
+
+                <div class="flex flex-wrap gap-4 pt-2">
+                    <button onclick="sound.playClick(); showScreen('dashboard')" class="bg-gradient-to-r from-agriGreen-500 to-agriGreen-600 hover:from-agriGreen-600 hover:to-agriGreen-700 text-white font-bold px-8 py-3.5 rounded-2xl shadow-xl shadow-agriGreen-500/20 flex items-center space-x-2.5 transition transform hover:scale-[1.02] active:scale-[0.98]">
+                        <span>Mulai Belajar</span>
+                        <i class="fa-solid fa-circle-play text-lg"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Visual Graphic / Smart Farm Illustrative Element -->
+            <div class="hidden lg:flex absolute right-12 bottom-0 top-0 items-center justify-center w-1/3">
+                <div class="relative w-full h-4/5 flex items-center justify-center bg-white/5 backdrop-blur-md rounded-3xl border border-white/10 shadow-2xl overflow-hidden group">
+                    <!-- Placeholder Mock Smart Farming -->
+                    <img src="https://images.unsplash.com/photo-1530595467537-0b5996c41f2d?auto=format&fit=crop&q=80&w=600" alt="Smart Farming" class="w-full h-full object-cover transition duration-500 group-hover:scale-105" onerror="this.src='https://placehold.co/600x400/2E7D32/FFFFFF?text=Modern+Agribusiness'">
+                    <div class="absolute inset-0 bg-gradient-to-t from-black via-black/30 to-transparent"></div>
+                    <div class="absolute bottom-4 left-4 right-4 bg-black/60 backdrop-blur-sm p-3 rounded-xl border border-white/10 text-xs">
+                        <span class="font-bold text-agriGold-500 block mb-0.5"><i class="fa-solid fa-microchip"></i> Smart Farming Era 4.0</span>
+                        Optimalisasi panen hortikultura presisi dengan IoT dan analisis pasar digital.
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Capaian & Ringkasan Info Pembelajaran -->
+        <div class="p-6 md:p-10 grid grid-cols-1 md:grid-cols-3 gap-6 bg-slate-50 dark:bg-slate-800/50">
+            <div class="bg-white dark:bg-slate-800 p-5 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700 flex items-start space-x-4">
+                <div class="w-12 h-12 rounded-xl bg-agriGreen-100 dark:bg-agriGreen-900/40 text-agriGreen-500 flex items-center justify-center text-xl shrink-0">
+                    <i class="fa-solid fa-graduation-cap"></i>
+                </div>
+                <div>
+                    <h4 class="font-bold text-sm text-slate-800 dark:text-slate-100">Kurikulum Merdeka</h4>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Sesuai capaian pembelajaran agribisnis tanaman ter-update kelas X.</p>
+                </div>
+            </div>
+
+            <div class="bg-white dark:bg-slate-800 p-5 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700 flex items-start space-x-4">
+                <div class="w-12 h-12 rounded-xl bg-agriGold-500/10 text-agriGold-500 flex items-center justify-center text-xl shrink-0">
+                    <i class="fa-solid fa-gamepad"></i>
+                </div>
+                <div>
+                    <h4 class="font-bold text-sm text-slate-800 dark:text-slate-100">Interaktif & Gamifikasi</h4>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Dilengkapi kuis latihan instan, game pencocokan, dan simulasi evaluasi.</p>
+                </div>
+            </div>
+
+            <div class="bg-white dark:bg-slate-800 p-5 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700 flex items-start space-x-4">
+                <div class="w-12 h-12 rounded-xl bg-blue-100 dark:bg-blue-900/40 text-blue-500 flex items-center justify-center text-xl shrink-0">
+                    <i class="fa-solid fa-chart-line"></i>
+                </div>
+                <div>
+                    <h4 class="font-bold text-sm text-slate-800 dark:text-slate-100">Hasil Belajar Realtime</h4>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Pantau grafik perkembangan nilai, refleksi, serta cetak hasil sertifikat belajar.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SCREEN 3: MENU UTAMA (DASHBOARD) -->
+    <div id="screen-dashboard" class="hidden fade-in space-y-6">
+        <!-- Dashboard Header Card / Profil & Progress -->
+        <div class="bg-gradient-to-r from-agriGreen-500 to-agriGreen-700 rounded-3xl p-6 text-white shadow-xl relative overflow-hidden flex flex-col md:flex-row items-center justify-between gap-6">
+            <div class="absolute -right-20 -bottom-20 w-64 h-64 bg-white/5 rounded-full"></div>
+            
+            <div class="flex items-center space-x-4 z-10 text-center md:text-left">
+                <div id="dash-user-avatar" class="w-16 h-16 rounded-2xl bg-white/20 backdrop-blur-md border border-white/30 flex items-center justify-center text-3xl font-extrabold text-white shadow-inner mx-auto md:mx-0">
+                    <!-- Dynamic -->
+                </div>
+                <div>
+                    <p class="text-agriGreen-100 text-xs font-semibold tracking-wide">Selamat Belajar,</p>
+                    <h3 id="dash-user-name" class="text-xl md:text-2xl font-black">Peserta Didik</h3>
+                    <p id="dash-user-school" class="text-xs text-slate-200 mt-0.5"><i class="fa-solid fa-school text-agriGold-500"></i> SMK Negeri</p>
+                </div>
+            </div>
+
+            <!-- Pembatas Visual -->
+            <div class="hidden md:block w-px h-16 bg-white/20"></div>
+
+            <!-- Pembaca Progres Dinamis -->
+            <div class="w-full md:w-1/3 space-y-2 z-10">
+                <div class="flex items-center justify-between text-xs font-bold text-agriGreen-100">
+                    <span>PROGRESS BELAJAR</span>
+                    <span id="dash-progress-percentage">0% Selesai</span>
+                </div>
+                <div class="w-full bg-black/20 rounded-full h-3 overflow-hidden p-0.5 border border-white/10">
+                    <div id="dash-progress-bar" class="bg-gradient-to-r from-agriGold-500 to-yellow-300 h-1.5 rounded-full transition-all duration-500" style="width: 0%"></div>
+                </div>
+                <p class="text-[10px] text-agriGreen-100 text-center md:text-left">Selesaikan seluruh menu untuk memaksimalkan capaian belajar Anda.</p>
+            </div>
+        </div>
+
+        <!-- Grid Menu Utama (10 Kartu Menu) -->
+        <h3 class="text-lg font-black tracking-tight text-slate-800 dark:text-slate-100 flex items-center space-x-2">
+            <i class="fa-solid fa-shapes text-agriGreen-500"></i>
+            <span>Pilih Menu Pembelajaran</span>
+        </h3>
+
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+            
+            <!-- Menu 1: Tujuan -->
+            <button onclick="sound.playClick(); showScreen('menu-tujuan')" class="group relative flex flex-col items-center justify-center p-5 bg-white dark:bg-slate-800 hover:bg-agriGreen-50 dark:hover:bg-slate-700 rounded-3xl border border-slate-100 dark:border-slate-700 shadow-sm hover:shadow-md hover:border-agriGreen-500 dark:hover:border-agriGreen-600 transition duration-300">
+                <div class="w-12 h-12 rounded-2xl bg-green-100 dark:bg-green-900/40 text-green-600 dark:text-green-300 flex items-center justify-center text-2xl mb-3 group-hover:scale-110 transition duration-300">
+                    🌱
+                </div>
+                <h4 class="text-xs font-bold text-slate-800 dark:text-slate-200 text-center group-hover:text-agriGreen-600 dark:group-hover:text-green-400">Tujuan</h4>
+                <p class="text-[9px] text-slate-400 text-center mt-1 hidden sm:block">Capaian & Manfaat</p>
+                <div id="badge-tujuan" class="absolute top-2 right-2 text-agriGreen-500 text-xs hidden"><i class="fa-solid fa-circle-check"></i></div>
+            </button>
+
+            <!-- Menu 2: Materi -->
+            <button onclick="sound.playClick(); showScreen('menu-materi')" class="group relative flex flex-col items-center justify-center p-5 bg-white dark:bg-slate-800 hover:bg-agriGreen-50 dark:hover:bg-slate-700 rounded-3xl border border-slate-100 dark:border-slate-700 shadow-sm hover:shadow-md hover:border-agriGreen-500 dark:hover:border-agriGreen-600 transition duration-300">
+                <div class="w-12 h-12 rounded-2xl bg-amber-100 dark:bg-amber-900/40 text-amber-600 dark:text-amber-300 flex items-center justify-center text-2xl mb-3 group-hover:scale-110 transition duration-300">
+                    📚
+                </div>
+                <h4 class="text-xs font-bold text-slate-800 dark:text-slate-200 text-center group-hover:text-agriGreen-600 dark:group-hover:text-green-400">Materi</h4>
+                <p class="text-[9px] text-slate-400 text-center mt-1 hidden sm:block">Konsep & Contoh</p>
+                <div id="badge-materi" class="absolute top-2 right-2 text-agriGreen-500 text-xs hidden"><i class="fa-solid fa-circle-check"></i></div>
+            </button>
+
+            <!-- Menu 3: Video -->
+            <button onclick="sound.playClick(); showScreen('menu-video')" class="group relative flex flex-col items-center justify-center p-5 bg-white dark:bg-slate-800 hover:bg-agriGreen-50 dark:hover:bg-slate-700 rounded-3xl border border-slate-100 dark:border-slate-700 shadow-sm hover:shadow-md hover:border-agriGreen-500 dark:hover:border-agriGreen-600 transition duration-300">
+                <div class="w-12 h-12 rounded-2xl bg-red-100 dark:bg-red-900/40 text-red-600 dark:text-red-300 flex items-center justify-center text-2xl mb-3 group-hover:scale-110 transition duration-300">
+                    🎥
+                </div>
+                <h4 class="text-xs font-bold text-slate-800 dark:text-slate-200 text-center group-hover:text-agriGreen-600 dark:group-hover:text-green-400">Video</h4>
+                <p class="text-[9px] text-slate-400 text-center mt-1 hidden sm:block">Simulasi Praktik</p>
+                <div id="badge-video" class="absolute top-2 right-2 text-agriGreen-500 text-xs hidden"><i class="fa-solid fa-circle-check"></i></div>
+            </button>
+
+            <!-- Menu 4: Studi Kasus -->
+            <button onclick="sound.playClick(); showScreen('menu-studi')" class="group relative flex flex-col items-center justify-center p-5 bg-white dark:bg-slate-800 hover:bg-agriGreen-50 dark:hover:bg-slate-700 rounded-3xl border border-slate-100 dark:border-slate-700 shadow-sm hover:shadow-md hover:border-agriGreen-500 dark:hover:border-agriGreen-600 transition duration-300">
+                <div class="w-12 h-12 rounded-2xl bg-blue-100 dark:bg-blue-900/40 text-blue-600 dark:text-blue-300 flex items-center justify-center text-2xl mb-3 group-hover:scale-110 transition duration-300">
+                    💡
+                </div>
+                <h4 class="text-xs font-bold text-slate-800 dark:text-slate-200 text-center group-hover:text-agriGreen-600 dark:group-hover:text-green-400">Studi Kasus</h4>
+                <p class="text-[9px] text-slate-400 text-center mt-1 hidden sm:block">Analisis Lapangan</p>
+                <div id="badge-studi" class="absolute top-2 right-2 text-agriGreen-500 text-xs hidden"><i class="fa-solid fa-circle-check"></i></div>
+            </button>
+
+            <!-- Menu 5: Game Edukasi -->
+            <button onclick="sound.playClick(); showScreen('menu-game')" class="group relative flex flex-col items-center justify-center p-5 bg-white dark:bg-slate-800 hover:bg-agriGreen-50 dark:hover:bg-slate-700 rounded-3xl border border-slate-100 dark:border-slate-700 shadow-sm hover:shadow-md hover:border-agriGreen-500 dark:hover:border-agriGreen-600 transition duration-300">
+                <div class="w-12 h-12 rounded-2xl bg-indigo-100 dark:bg-indigo-900/40 text-indigo-600 dark:text-indigo-300 flex items-center justify-center text-2xl mb-3 group-hover:scale-110 transition duration-300">
+                    🎮
+                </div>
+                <h4 class="text-xs font-bold text-slate-800 dark:text-slate-200 text-center group-hover:text-agriGreen-600 dark:group-hover:text-green-400">Game Edukasi</h4>
+                <p class="text-[9px] text-slate-400 text-center mt-1 hidden sm:block">Kuis Kecocokan</p>
+                <div id="badge-game" class="absolute top-2 right-2 text-agriGreen-500 text-xs hidden"><i class="fa-solid fa-circle-check"></i></div>
+            </button>
+
+            <!-- Menu 6: Latihan -->
+            <button onclick="sound.playClick(); showScreen('menu-latihan')" class="group relative flex flex-col items-center justify-center p-5 bg-white dark:bg-slate-800 hover:bg-agriGreen-50 dark:hover:bg-slate-700 rounded-3xl border border-slate-100 dark:border-slate-700 shadow-sm hover:shadow-md hover:border-agriGreen-500 dark:hover:border-agriGreen-600 transition duration-300">
+                <div class="w-12 h-12 rounded-2xl bg-purple-100 dark:bg-purple-900/40 text-purple-600 dark:text-purple-300 flex items-center justify-center text-2xl mb-3 group-hover:scale-110 transition duration-300">
+                    📝
+                </div>
+                <h4 class="text-xs font-bold text-slate-800 dark:text-slate-200 text-center group-hover:text-agriGreen-600 dark:group-hover:text-green-400">Latihan</h4>
+                <p class="text-[9px] text-slate-400 text-center mt-1 hidden sm:block">Kuis Singkat Mandiri</p>
+                <div id="badge-latihan" class="absolute top-2 right-2 text-agriGreen-500 text-xs hidden"><i class="fa-solid fa-circle-check"></i></div>
+            </button>
+
+            <!-- Menu 7: Evaluasi -->
+            <button onclick="sound.playClick(); showScreen('menu-evaluasi')" class="group relative flex flex-col items-center justify-center p-5 bg-white dark:bg-slate-800 hover:bg-agriGreen-50 dark:hover:bg-slate-700 rounded-3xl border border-slate-100 dark:border-slate-700 shadow-sm hover:shadow-md hover:border-agriGreen-500 dark:hover:border-agriGreen-600 transition duration-300">
+                <div class="w-12 h-12 rounded-2xl bg-rose-100 dark:bg-rose-900/40 text-rose-600 dark:text-rose-300 flex items-center justify-center text-2xl mb-3 group-hover:scale-110 transition duration-300">
+                    📊
+                </div>
+                <h4 class="text-xs font-bold text-slate-800 dark:text-slate-200 text-center group-hover:text-agriGreen-600 dark:group-hover:text-green-400">Evaluasi</h4>
+                <p class="text-[9px] text-slate-400 text-center mt-1 hidden sm:block">Uji Pemahaman Komprehensif</p>
+                <div id="badge-evaluasi" class="absolute top-2 right-2 text-agriGreen-500 text-xs hidden"><i class="fa-solid fa-circle-check"></i></div>
+            </button>
+
+            <!-- Menu 8: Refleksi -->
+            <button onclick="sound.playClick(); showScreen('menu-refleksi')" class="group relative flex flex-col items-center justify-center p-5 bg-white dark:bg-slate-800 hover:bg-agriGreen-50 dark:hover:bg-slate-700 rounded-3xl border border-slate-100 dark:border-slate-700 shadow-sm hover:shadow-md hover:border-agriGreen-500 dark:hover:border-agriGreen-600 transition duration-300">
+                <div class="w-12 h-12 rounded-2xl bg-teal-100 dark:bg-teal-900/40 text-teal-600 dark:text-teal-300 flex items-center justify-center text-2xl mb-3 group-hover:scale-110 transition duration-300">
+                    🤔
+                </div>
+                <h4 class="text-xs font-bold text-slate-800 dark:text-slate-200 text-center group-hover:text-agriGreen-600 dark:group-hover:text-green-400">Refleksi</h4>
+                <p class="text-[9px] text-slate-400 text-center mt-1 hidden sm:block">Umpan Balik Diri</p>
+                <div id="badge-refleksi" class="absolute top-2 right-2 text-agriGreen-500 text-xs hidden"><i class="fa-solid fa-circle-check"></i></div>
+            </button>
+
+            <!-- Menu 9: Hasil Belajar -->
+            <button onclick="sound.playClick(); showScreen('menu-hasil')" class="group relative flex flex-col items-center justify-center p-5 bg-white dark:bg-slate-800 hover:bg-agriGreen-50 dark:hover:bg-slate-700 rounded-3xl border border-slate-100 dark:border-slate-700 shadow-sm hover:shadow-md hover:border-agriGreen-500 dark:hover:border-agriGreen-600 transition duration-300">
+                <div class="w-12 h-12 rounded-2xl bg-orange-100 dark:bg-orange-900/40 text-orange-600 dark:text-orange-300 flex items-center justify-center text-2xl mb-3 group-hover:scale-110 transition duration-300">
+                    🏆
+                </div>
+                <h4 class="text-xs font-bold text-slate-800 dark:text-slate-200 text-center group-hover:text-agriGreen-600 dark:group-hover:text-green-400">Hasil Belajar</h4>
+                <p class="text-[9px] text-slate-400 text-center mt-1 hidden sm:block">Sertifikat & Score</p>
+            </button>
+
+            <!-- Menu 10: Profil Pengembang -->
+            <button onclick="sound.playClick(); showScreen('menu-profil')" class="group relative flex flex-col items-center justify-center p-5 bg-white dark:bg-slate-800 hover:bg-agriGreen-50 dark:hover:bg-slate-700 rounded-3xl border border-slate-100 dark:border-slate-700 shadow-sm hover:shadow-md hover:border-agriGreen-500 dark:hover:border-agriGreen-600 transition duration-300">
+                <div class="w-12 h-12 rounded-2xl bg-sky-100 dark:bg-sky-900/40 text-sky-600 dark:text-sky-300 flex items-center justify-center text-2xl mb-3 group-hover:scale-110 transition duration-300">
+                    ℹ️
+                </div>
+                <h4 class="text-xs font-bold text-slate-800 dark:text-slate-200 text-center group-hover:text-agriGreen-600 dark:group-hover:text-green-400">Profil</h4>
+                <p class="text-[9px] text-slate-400 text-center mt-1 hidden sm:block">Identitas Pengembang</p>
+            </button>
+
+        </div>
+    </div>
+
+    <!-- SCREEN 4: MENU 1 - TUJUAN PEMBELAJARAN -->
+    <div id="screen-menu-tujuan" class="hidden fade-in max-w-4xl mx-auto bg-white dark:bg-slate-800 rounded-3xl p-6 md:p-8 shadow-xl border border-slate-100 dark:border-slate-700 space-y-6">
+        <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-700 pb-4">
+            <h3 class="text-xl font-bold text-agriGreen-500 dark:text-agriGreen-100 flex items-center space-x-2">
+                <span>🌱 Capaian & Tujuan Pembelajaran</span>
+            </h3>
+            <button onclick="sound.playClick(); showScreen('dashboard')" class="text-xs bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 px-3 py-1.5 rounded-lg transition font-medium text-slate-600 dark:text-slate-300">
+                Kembali ke Dashboard
+            </button>
+        </div>
+
+        <!-- Capaian Pembelajaran Box -->
+        <div class="bg-agriGreen-50 dark:bg-agriGreen-900/20 p-5 rounded-2xl border-l-4 border-agriGreen-500 space-y-2">
+            <h4 class="font-bold text-sm text-agriGreen-700 dark:text-green-400 uppercase tracking-wide">Capaian Pembelajaran (CP)</h4>
+            <p class="text-xs md:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                Di akhir fase E (Kelas X SMK), peserta didik dibekali pemahaman mengenai proses bisnis agribisnis tanaman secara menyeluruh, salah satunya mampu mengidentifikasi peluang pasar serta mengimplementasikan sikap dasar wirausahawan (entrepreneurship) dalam bidang agribisnis tanaman.
+            </p>
+        </div>
+
+        <!-- Dua Kolom: Tujuan & Manfaat -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <!-- Tujuan Pembelajaran -->
+            <div class="bg-slate-50 dark:bg-slate-800 p-5 rounded-2xl border border-slate-100 dark:border-slate-700 space-y-3">
+                <h4 class="font-bold text-sm text-slate-800 dark:text-slate-100 flex items-center space-x-2">
+                    <i class="fa-solid fa-bullseye text-agriGold-500"></i>
+                    <span>Tujuan Pembelajaran (TP)</span>
+                </h4>
+                <ul class="space-y-2 text-xs md:text-sm text-slate-600 dark:text-slate-300">
+                    <li class="flex items-start space-x-2">
+                        <span class="text-agriGreen-500"><i class="fa-solid fa-circle-check"></i></span>
+                        <span>Mendeskripsikan arti penting kewirausahaan di bidang agribisnis tanaman secara kritis.</span>
+                    </li>
+                    <li class="flex items-start space-x-2">
+                        <span class="text-agriGreen-500"><i class="fa-solid fa-circle-check"></i></span>
+                        <span>Menganalisis minimal 5 karakteristik utama yang wajib dimiliki oleh seorang agropreneur unggul.</span>
+                    </li>
+                    <li class="flex items-start space-x-2">
+                        <span class="text-agriGreen-500"><i class="fa-solid fa-circle-check"></i></span>
+                        <span>Mengidentifikasi peluang-peluang bisnis hortikultura, pangan, atau tanaman hias bernilai ekonomis tinggi.</span>
+                    </li>
+                </ul>
+            </div>
+
+            <!-- Manfaat Mempelajari -->
+            <div class="bg-slate-50 dark:bg-slate-800 p-5 rounded-2xl border border-slate-100 dark:border-slate-700 space-y-3">
+                <h4 class="font-bold text-sm text-slate-800 dark:text-slate-100 flex items-center space-x-2">
+                    <i class="fa-solid fa-lightbulb text-agriGold-500"></i>
+                    <span>Manfaat Mempelajari</span>
+                </h4>
+                <ul class="space-y-2 text-xs md:text-sm text-slate-600 dark:text-slate-300">
+                    <li class="flex items-start space-x-2">
+                        <span class="text-agriGreen-500"><i class="fa-solid fa-circle-check"></i></span>
+                        <span>Membuka pola pikir (mindset) mandiri untuk menciptakan lapangan pekerjaan agrikultur masa depan.</span>
+                    </li>
+                    <li class="flex items-start space-x-2">
+                        <span class="text-agriGreen-500"><i class="fa-solid fa-circle-check"></i></span>
+                        <span>Memahami penerapan teknologi pintar untuk meningkatkan kuantitas dan kualitas budidaya tanaman.</span>
+                    </li>
+                    <li class="flex items-start space-x-2">
+                        <span class="text-agriGreen-500"><i class="fa-solid fa-circle-check"></i></span>
+                        <span>Mampu melakukan analisis risiko keuangan dan pasar sebelum memproduksi hasil tanaman pertanian.</span>
+                    </li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="pt-4 flex justify-end">
+            <button onclick="sound.playClick(); completeActivity('tujuan'); showScreen('dashboard')" class="bg-agriGreen-500 hover:bg-agriGreen-600 text-white font-bold px-6 py-2.5 rounded-xl text-xs transition shadow-md flex items-center space-x-1">
+                <span>Selesai Membaca & Kembali</span>
+                <i class="fa-solid fa-circle-chevron-right"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- SCREEN 5: MENU 2 - MATERI PEMBELAJARAN (SUB-MENU) -->
+    <div id="screen-menu-materi" class="hidden fade-in max-w-5xl mx-auto space-y-6">
+        <!-- Sub-menu Navigasi Samping / Tab Atas -->
+        <div class="bg-white dark:bg-slate-800 rounded-3xl p-4 shadow-md border border-slate-100 dark:border-slate-700 flex flex-wrap gap-2 items-center justify-between">
+            <div class="flex items-center space-x-2">
+                <span class="w-8 h-8 rounded-lg bg-agriGreen-500 text-white flex items-center justify-center text-sm"><i class="fa-solid fa-book"></i></span>
+                <h3 class="font-bold text-sm text-slate-800 dark:text-slate-100">Materi Kewirausahaan Agribisnis</h3>
+            </div>
+            
+            <button onclick="sound.playClick(); showScreen('dashboard')" class="text-xs bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 px-3 py-1.5 rounded-lg transition font-medium text-slate-600 dark:text-slate-300">
+                Kembali ke Dashboard
+            </button>
+        </div>
+
+        <!-- Materi Navigation Tabs -->
+        <div class="flex overflow-x-auto pb-2 gap-2 scrollbar-none">
+            <button onclick="switchMateriTab(0)" id="btn-materi-0" class="materi-tab-btn active px-4 py-3 rounded-2xl text-xs font-bold whitespace-nowrap transition shrink-0 bg-agriGreen-500 text-white shadow-md">
+                1. Pengertian Kewirausahaan
+            </button>
+            <button onclick="switchMateriTab(1)" id="btn-materi-1" class="materi-tab-btn px-4 py-3 rounded-2xl text-xs font-bold whitespace-nowrap transition shrink-0 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-400">
+                2. Karakteristik Wirausahawan
+            </button>
+            <button onclick="switchMateriTab(2)" id="btn-materi-2" class="materi-tab-btn px-4 py-3 rounded-2xl text-xs font-bold whitespace-nowrap transition shrink-0 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-400">
+                3. Peluang Usaha Tanaman
+            </button>
+            <button onclick="switchMateriTab(3)" id="btn-materi-3" class="materi-tab-btn px-4 py-3 rounded-2xl text-xs font-bold whitespace-nowrap transition shrink-0 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-400">
+                4. Contoh Usaha Agribisnis
+            </button>
+            <button onclick="switchMateriTab(4)" id="btn-materi-4" class="materi-tab-btn px-4 py-3 rounded-2xl text-xs font-bold whitespace-nowrap transition shrink-0 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-400">
+                5. Manfaat Kewirausahaan
+            </button>
+        </div>
+
+        <!-- CONTAINER MATERI UTAMA -->
+        <div class="bg-white dark:bg-slate-800 rounded-3xl p-6 md:p-8 shadow-xl border border-slate-100 dark:border-slate-700">
+            
+            <!-- Materi 1: Pengertian -->
+            <div id="materi-content-0" class="materi-pane fade-in space-y-6">
+                <div class="flex flex-col md:flex-row gap-6 items-center">
+                    <div class="md:w-3/5 space-y-4">
+                        <span class="px-2.5 py-1 bg-green-100 dark:bg-green-900/40 text-green-700 dark:text-green-300 text-[10px] font-bold rounded-md uppercase">Materi Pokok 1</span>
+                        <h4 class="text-xl font-bold text-slate-800 dark:text-white">Pengertian Kewirausahaan Agribisnis</h4>
+                        <p class="text-xs md:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                            Secara umum, <strong>kewirausahaan</strong> (entrepreneurship) adalah kemampuan kreatif dan inovatif untuk menciptakan sesuatu yang baru dan berbeda yang memiliki nilai guna serta nilai ekonomi, demi memberikan manfaat bagi diri sendiri maupun orang lain dengan berani menghadapi segala risiko.
+                        </p>
+                        <p class="text-xs md:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                            Ketika digabungkan ke dalam <strong>Agribisnis Tanaman</strong>, artinya adalah proses merancang, mendirikan, serta mengoperasikan suatu bisnis yang berbasis pada seluruh mata rantai produksi komoditas hayati tanaman. Hal ini meliputi penyediaan sarana produksi (hulu), budidaya tanaman (on-farm), pascapanen, pengolahan hasil produk pertanian (agroindustri), hingga pemasaran produk hortikultura atau pangan ke konsumen akhir (hilir).
+                        </p>
+                    </div>
+                    <div class="md:w-2/5 w-full bg-slate-100 dark:bg-slate-700 p-4 rounded-2xl text-center border border-slate-200 dark:border-slate-600">
+                        <div class="w-full h-44 rounded-xl overflow-hidden mb-3 bg-white">
+                            <img src="https://images.unsplash.com/photo-1592417817098-8f3d6eb19675?auto=format&fit=crop&q=80&w=400" alt="Agribisnis Tanaman" class="w-full h-full object-cover" onerror="this.src='https://placehold.co/400x250/2E7D32/FFFFFF?text=Agribisnis+Tanaman'">
+                        </div>
+                        <span class="text-[10px] text-slate-500 dark:text-slate-400 block font-medium">Bagan Siklus Agribisnis Hulu ke Hilir</span>
+                    </div>
+                </div>
+
+                <!-- Infografis Konsep Dasar -->
+                <div class="bg-agriGreen-50 dark:bg-agriGreen-900/10 p-5 rounded-2xl border border-agriGreen-100 dark:border-agriGreen-900/30">
+                    <h5 class="text-xs font-bold text-agriGreen-700 dark:text-green-300 uppercase tracking-wider mb-3">Tiga Pilar Kewirausahaan Agribisnis Tanaman</h5>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+                        <div class="bg-white dark:bg-slate-800 p-4 rounded-xl shadow-sm border border-slate-100 dark:border-slate-700 text-center space-y-1">
+                            <span class="text-lg">🌿</span>
+                            <h6 class="font-bold text-slate-800 dark:text-slate-200">Aspek Budidaya</h6>
+                            <p class="text-slate-500 dark:text-slate-400 text-[11px]">Memilih bibit, pupuk, teknik pengairan, dan perawatan tanaman hayati secara ilmiah.</p>
+                        </div>
+                        <div class="bg-white dark:bg-slate-800 p-4 rounded-xl shadow-sm border border-slate-100 dark:border-slate-700 text-center space-y-1">
+                            <span class="text-lg">📊</span>
+                            <h6 class="font-bold text-slate-800 dark:text-slate-200">Aspek Manajemen</h6>
+                            <p class="text-slate-500 dark:text-slate-400 text-[11px]">Mengelola keuangan, perencanaan produksi, risiko kegagalan, serta organisasi kerja.</p>
+                        </div>
+                        <div class="bg-white dark:bg-slate-800 p-4 rounded-xl shadow-sm border border-slate-100 dark:border-slate-700 text-center space-y-1">
+                            <span class="text-lg">🚀</span>
+                            <h6 class="font-bold text-slate-800 dark:text-slate-200">Aspek Komersial</h6>
+                            <p class="text-slate-500 dark:text-slate-400 text-[11px]">Pemasaran produk secara kreatif, kemasan menarik, promosi digital, dan pemenuhan keinginan pasar.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Materi 2: Karakteristik -->
+            <div id="materi-content-1" class="materi-pane fade-in hidden space-y-6">
+                <div class="space-y-4">
+                    <span class="px-2.5 py-1 bg-green-100 dark:bg-green-900/40 text-green-700 dark:text-green-300 text-[10px] font-bold rounded-md uppercase">Materi Pokok 2</span>
+                    <h4 class="text-xl font-bold text-slate-800 dark:text-white">Karakteristik Wirausahawan Agropreneur</h4>
+                    <p class="text-xs md:text-sm text-slate-600 dark:text-slate-300">
+                        Untuk bertahan di sektor agribisnis tanaman yang dinamis, seorang wirausahawan wajib memiliki karakteristik mentalitas unggul sebagai berikut:
+                    </p>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
+                        <div class="p-4 bg-slate-50 dark:bg-slate-700 rounded-2xl border border-slate-100 dark:border-slate-600 text-center space-y-2">
+                            <span class="text-xl text-yellow-500"><i class="fa-solid fa-lightbulb"></i></span>
+                            <h6 class="font-bold text-xs text-slate-800 dark:text-slate-100">Kreatif</h6>
+                            <p class="text-[10px] text-slate-500 dark:text-slate-300">Mampu melihat peluang segar dan menciptakan solusi pertanian baru di lahan sempit.</p>
+                        </div>
+                        <div class="p-4 bg-slate-50 dark:bg-slate-700 rounded-2xl border border-slate-100 dark:border-slate-600 text-center space-y-2">
+                            <span class="text-xl text-blue-500"><i class="fa-solid fa-bolt"></i></span>
+                            <h6 class="font-bold text-xs text-slate-800 dark:text-slate-100">Inovatif</h6>
+                            <p class="text-[10px] text-slate-500 dark:text-slate-300">Mampu memodifikasi produk yang ada agar memiliki nilai ekonomis lebih tinggi (contoh: pupuk kompos wangi).</p>
+                        </div>
+                        <div class="p-4 bg-slate-50 dark:bg-slate-700 rounded-2xl border border-slate-100 dark:border-slate-600 text-center space-y-2">
+                            <span class="text-xl text-green-500"><i class="fa-solid fa-clock"></i></span>
+                            <h6 class="font-bold text-xs text-slate-800 dark:text-slate-100">Disiplin</h6>
+                            <p class="text-[10px] text-slate-500 dark:text-slate-300">Taat waktu pemeliharaan tanaman (menyiram, memupuk, memangkas) secara teratur.</p>
+                        </div>
+                        <div class="p-4 bg-slate-50 dark:bg-slate-700 rounded-2xl border border-slate-100 dark:border-slate-600 text-center space-y-2">
+                            <span class="text-xl text-red-500"><i class="fa-solid fa-triangle-exclamation"></i></span>
+                            <h6 class="font-bold text-xs text-slate-800 dark:text-slate-100">Berani Risiko</h6>
+                            <p class="text-[10px] text-slate-500 dark:text-slate-300">Siap menghadapi fluktuasi harga pasar sayuran dan risiko hama penyakit dengan tindakan taktis.</p>
+                        </div>
+                        <div class="p-4 bg-slate-50 dark:bg-slate-700 rounded-2xl border border-slate-100 dark:border-slate-600 text-center space-y-2">
+                            <span class="text-xl text-purple-500"><i class="fa-solid fa-mountain"></i></span>
+                            <h6 class="font-bold text-xs text-slate-800 dark:text-slate-100">Mandiri</h6>
+                            <p class="text-[10px] text-slate-500 dark:text-slate-300">Mampu bekerja secara otonom, mencari solusi mandiri, dan pantang putus asa saat merugi.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Materi 3: Peluang Usaha -->
+            <div id="materi-content-2" class="materi-pane fade-in hidden space-y-6">
+                <div class="flex flex-col md:flex-row gap-6 items-center">
+                    <div class="md:w-3/5 space-y-4">
+                        <span class="px-2.5 py-1 bg-green-100 dark:bg-green-900/40 text-green-700 dark:text-green-300 text-[10px] font-bold rounded-md uppercase">Materi Pokok 3</span>
+                        <h4 class="text-xl font-bold text-slate-800 dark:text-white">Peluang Usaha di Bidang Agribisnis Tanaman</h4>
+                        <p class="text-xs md:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                            Melihat pesatnya populasi masyarakat dan tren kesehatan, kebutuhan terhadap tanaman pangan berkualitas tinggi, obat herbal, dan keindahan estetika rumah tangga membuka celah peluang emas:
+                        </p>
+                        <ul class="space-y-2 text-xs md:text-sm text-slate-600 dark:text-slate-300">
+                            <li class="flex items-start space-x-2">
+                                <span class="text-agriGreen-500"><i class="fa-solid fa-caret-right"></i></span>
+                                <span><strong>Urban Farming (Hidroponik/Vertikultur):</strong> Solusi menanam sayuran berkualitas tinggi di lahan sempit perumahan kota tanpa menggunakan tanah asli.</span>
+                            </li>
+                            <li class="flex items-start space-x-2">
+                                <span class="text-agriGreen-500"><i class="fa-solid fa-caret-right"></i></span>
+                                <span><strong>Penyediaan Benih Unggul:</strong> Usaha pembibitan tanaman bersertifikasi bebas penyakit dengan persentase tumbuh maksimal.</span>
+                            </li>
+                            <li class="flex items-start space-x-2">
+                                <span class="text-agriGreen-500"><i class="fa-solid fa-caret-right"></i></span>
+                                <span><strong>Tanaman Obat (Biofarmaka):</strong> Pengolahan tanaman rimpang seperti jahe merah, kunyit, temulawak sebagai bahan minuman herbal organik instan.</span>
+                            </li>
+                        </ul>
+                    </div>
+                    <div class="md:w-2/5 w-full bg-slate-100 dark:bg-slate-700 p-4 rounded-2xl text-center border border-slate-200 dark:border-slate-600">
+                        <div class="w-full h-44 rounded-xl overflow-hidden mb-3 bg-white">
+                            <img src="https://images.unsplash.com/photo-1558905619-152591d655c6?auto=format&fit=crop&q=80&w=400" alt="Hidroponik" class="w-full h-full object-cover" onerror="this.src='https://placehold.co/400x250/2E7D32/FFFFFF?text=Hidroponik'">
+                        </div>
+                        <span class="text-[10px] text-slate-500 dark:text-slate-400 block font-medium">Contoh Nyata Urban Farming Hidroponik</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Materi 4: Contoh Usaha -->
+            <div id="materi-content-3" class="materi-pane fade-in hidden space-y-6">
+                <div class="space-y-4">
+                    <span class="px-2.5 py-1 bg-green-100 dark:bg-green-900/40 text-green-700 dark:text-green-300 text-[10px] font-bold rounded-md uppercase">Materi Pokok 4</span>
+                    <h4 class="text-xl font-bold text-slate-800 dark:text-white">Contoh Usaha Kreatif Agribisnis Tanaman</h4>
+                    <p class="text-xs md:text-sm text-slate-600 dark:text-slate-300">
+                        Berikut adalah ragam bentuk unit usaha konkret yang sering dijalankan oleh agropreneur pemula maupun profesional:
+                    </p>
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-5 text-xs">
+                        <div class="bg-slate-50 dark:bg-slate-700 p-5 rounded-2xl border border-slate-100 dark:border-slate-600 space-y-2">
+                            <span class="text-2xl">🌱</span>
+                            <h6 class="font-bold text-slate-800 dark:text-white">Nursery Tanaman Hias</h6>
+                            <p class="text-slate-500 dark:text-slate-300">Budidaya aglaonema, monstera, atau kaktus hias mini lengkap dengan pot terakota estetik untuk dekorasi ruang tamu perkantoran.</p>
+                        </div>
+                        <div class="bg-slate-50 dark:bg-slate-700 p-5 rounded-2xl border border-slate-100 dark:border-slate-600 space-y-2">
+                            <span class="text-2xl">🍅</span>
+                            <h6 class="font-bold text-slate-800 dark:text-white">Budidaya Sayur Sayur Premium</h6>
+                            <p class="text-slate-500 dark:text-slate-300">Menghasilkan buah tomat ceri atau selada organik segar yang dikemas rapi memakai kemasan ramah lingkungan untuk segmen pasar supermarket.</p>
+                        </div>
+                        <div class="bg-slate-50 dark:bg-slate-700 p-5 rounded-2xl border border-slate-100 dark:border-slate-600 space-y-2">
+                            <span class="text-2xl">🍂</span>
+                            <h6 class="font-bold text-slate-800 dark:text-white">Produsen Media Tanam & Kompos</h6>
+                            <p class="text-slate-500 dark:text-slate-300">Mengolah limbah kotoran ternak, sekam padi, dan sisa bahan organik menjadi kompos premium siap pakai ber-merk dagang rapi.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Materi 5: Manfaat -->
+            <div id="materi-content-4" class="materi-pane fade-in hidden space-y-6">
+                <div class="flex flex-col md:flex-row gap-6 items-center">
+                    <div class="md:w-3/5 space-y-4">
+                        <span class="px-2.5 py-1 bg-green-100 dark:bg-green-900/40 text-green-700 dark:text-green-300 text-[10px] font-bold rounded-md uppercase">Materi Pokok 5</span>
+                        <h4 class="text-xl font-bold text-slate-800 dark:text-white">Manfaat Kewirausahaan Agribisnis</h4>
+                        <p class="text-xs md:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                            Melahirkan jiwa entrepreneur muda di sektor agribisnis tanaman memberikan efek domino yang menguntungkan bagi pribadi maupun masyarakat, diantaranya:
+                        </p>
+                        <ol class="list-decimal list-inside space-y-2 text-xs md:text-sm text-slate-600 dark:text-slate-300">
+                            <li><strong>Kemandirian Finansial:</strong> Menghasilkan pendapatan mandiri tanpa ketergantungan melamar pekerjaan formal.</li>
+                            <li><strong>Ketahanan Pangan Lokal:</strong> Ikut berkontribusi langsung menyuplai sayuran segar berkualitas tinggi di lingkungan terkecil (keluarga/desa).</li>
+                            <li><strong>Menciptakan Lapangan Kerja:</strong> Mempekerjakan masyarakat di wilayah pedesaan dari hulu budidaya hingga hilir penjualan.</li>
+                            <li><strong>Pelestarian Lingkungan:</strong> Melalui penerapan kompos organik, pengurangan pestisida kimia, serta pemanfaatan lahan kosong kritis.</li>
+                        </ol>
+                    </div>
+                    <div class="md:w-2/5 w-full bg-slate-100 dark:bg-slate-700 p-4 rounded-2xl text-center border border-slate-200 dark:border-slate-600">
+                        <div class="w-full h-44 rounded-xl overflow-hidden mb-3 bg-white">
+                            <img src="https://images.unsplash.com/photo-1466692476868-aef1dfb1e735?auto=format&fit=crop&q=80&w=400" alt="Petani Sukses" class="w-full h-full object-cover" onerror="this.src='https://placehold.co/400x250/2E7D32/FFFFFF?text=Petani+Muda'">
+                        </div>
+                        <span class="text-[10px] text-slate-500 dark:text-slate-400 block font-medium">Kebanggaan menjadi Agropreneur Sukses Nusantara</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Footer Materi: Navigasi Antar Halaman Materi -->
+            <div class="border-t border-slate-100 dark:border-slate-700 pt-5 mt-6 flex justify-between items-center">
+                <button id="materi-btn-prev" onclick="sound.playClick(); prevMateri()" class="bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 px-4 py-2 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 transition-all opacity-50 cursor-not-allowed flex items-center space-x-1.5" disabled>
+                    <i class="fa-solid fa-arrow-left"></i>
+                    <span>Materi Sebelumnya</span>
+                </button>
+                <button id="materi-btn-next" onclick="sound.playClick(); nextMateri()" class="bg-agriGreen-500 hover:bg-agriGreen-600 text-white px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center space-x-1.5 shadow-md">
+                    <span>Materi Berikutnya</span>
+                    <i class="fa-solid fa-arrow-right"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- SCREEN 6: MENU 3 - VIDEO PEMBELAJARAN -->
+    <div id="screen-menu-video" class="hidden fade-in max-w-4xl mx-auto bg-white dark:bg-slate-800 rounded-3xl p-6 md:p-8 shadow-xl border border-slate-100 dark:border-slate-700 space-y-6">
+        <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-700 pb-4">
+            <h3 class="text-xl font-bold text-agriGreen-500 dark:text-agriGreen-100 flex items-center space-x-2">
+                <span>🎥 Video Pembelajaran: Sukses Agropreneur</span>
+            </h3>
+            <button onclick="sound.playClick(); showScreen('dashboard')" class="text-xs bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 px-3 py-1.5 rounded-lg transition font-medium text-slate-600 dark:text-slate-300">
+                Kembali ke Dashboard
+            </button>
+        </div>
+
+        <p class="text-xs md:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+            Saksikan video edukasi interaktif ini yang menggambarkan proses merintis usaha budidaya pertanian modern, mengidentifikasi peluang, dan mewujudkan manajemen usaha pertanian modern yang mapan.
+        </p>
+
+        <!-- Simulated Video Player Container -->
+        <div class="relative bg-slate-900 rounded-2xl overflow-hidden aspect-video group shadow-inner border-2 border-slate-800" id="video-player-container">
+            <!-- Simulated Video Content -->
+            <div id="video-screen-play" class="absolute inset-0 flex flex-col items-center justify-center bg-gradient-to-t from-black/80 via-black/40 to-transparent p-6 text-white text-center">
+                <!-- Play Overlay Button -->
+                <button onclick="sound.playClick(); triggerVideoPlay()" id="video-play-btn" class="w-16 h-16 rounded-full bg-agriGreen-500 hover:bg-agriGreen-600 flex items-center justify-center shadow-lg transition duration-300 transform hover:scale-110 active:scale-95 text-white text-2xl mb-4 relative z-10">
+                    <i class="fa-solid fa-play ml-1"></i>
+                </button>
+                <div class="z-10" id="video-play-text">
+                    <h5 class="font-bold text-sm md:text-base">Putar Animasi Video Pembelajaran</h5>
+                    <p class="text-[10px] md:text-xs text-slate-300 mt-1">Durasi: 3:15 Menit • Pengantar Bisnis Agribisnis</p>
+                </div>
+            </div>
+
+            <!-- Interactive Simulated Video Playback -->
+            <div id="video-playing-state" class="hidden absolute inset-0 flex items-center justify-center bg-black">
+                <!-- Simulated frame canvas or interactive progress bar -->
+                <div class="text-white text-center space-y-4">
+                    <div class="w-20 h-20 border-4 border-t-agriGreen-500 border-slate-700 rounded-full animate-spin mx-auto"></div>
+                    <div>
+                        <p class="text-xs text-slate-400">Simulasi Memutar Aliran Data Video...</p>
+                        <h6 id="video-timeline-txt" class="text-sm font-bold mt-1 text-agriGold-500">Materi: Karakter Sukses Agropreneur (0:01)</h6>
+                    </div>
+                </div>
+                <!-- Video Controls Overlay -->
+                <div class="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/90 to-transparent px-4 py-3 flex items-center justify-between text-xs text-white">
+                    <div class="flex items-center space-x-3">
+                        <button onclick="pauseSimulatedVideo()" class="hover:text-agriGreen-500 transition"><i class="fa-solid fa-pause"></i></button>
+                        <span id="video-time-indicator">0:00 / 3:15</span>
+                    </div>
+                    <!-- Timeline Bar -->
+                    <div class="flex-grow mx-4 h-1.5 bg-slate-700 rounded-full overflow-hidden relative">
+                        <div id="video-progress-line" class="h-full bg-agriGreen-500 transition-all duration-300" style="width: 0%"></div>
+                    </div>
+                    <button onclick="toggleVideoFullscreen()" class="hover:text-agriGreen-500 transition"><i class="fa-solid fa-expand"></i></button>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-slate-50 dark:bg-slate-800 p-4 rounded-2xl border border-slate-100 dark:border-slate-700 flex flex-col md:flex-row items-center justify-between gap-4">
+            <span class="text-xs text-slate-500 dark:text-slate-400"><i class="fa-solid fa-info-circle"></i> Selesaikan memutar video pembelajaran ini untuk melengkapi progress belajar Anda.</span>
+            <button onclick="sound.playClick(); completeActivity('video'); showScreen('dashboard')" class="bg-agriGreen-500 hover:bg-agriGreen-600 text-white font-bold px-5 py-2 rounded-xl text-xs transition shadow-md whitespace-nowrap">
+                Sudah Menonton & Kembali
+            </button>
+        </div>
+    </div>
+
+    <!-- SCREEN 7: MENU 4 - STUDI KASUS -->
+    <div id="screen-menu-studi" class="hidden fade-in max-w-4xl mx-auto bg-white dark:bg-slate-800 rounded-3xl p-6 md:p-8 shadow-xl border border-slate-100 dark:border-slate-700 space-y-6">
+        <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-700 pb-4">
+            <h3 class="text-xl font-bold text-agriGreen-500 dark:text-agriGreen-100 flex items-center space-x-2">
+                <span>💡 Studi Kasus Nyata: Agropreneur Masa Depan</span>
+            </h3>
+            <button onclick="sound.playClick(); showScreen('dashboard')" class="text-xs bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 px-3 py-1.5 rounded-lg transition font-medium text-slate-600 dark:text-slate-300">
+                Kembali ke Dashboard
+            </button>
+        </div>
+
+        <!-- Narasi Kasus -->
+        <div class="bg-slate-50 dark:bg-slate-700 p-5 rounded-2xl border-l-4 border-agriGold-500 space-y-3 shadow-inner">
+            <div class="flex items-center space-x-2 text-agriGold-500">
+                <i class="fa-solid fa-file-invoice text-lg"></i>
+                <span class="font-bold text-xs uppercase tracking-wider">Kasus Lapangan</span>
+            </div>
+            <p class="text-xs md:text-sm text-slate-700 dark:text-slate-200 leading-relaxed italic">
+                "Andi melihat bahwa banyak masyarakat perkotaan menyukai tanaman hias tetapi mereka tidak memiliki banyak waktu senggang untuk membelinya ke pelosok desa. Ia berinisiatif mendirikan usaha mandiri berbasis nursery tanaman hias mini di kawasan perkotaan dengan memanfaatkan sistem penjualan online berbasis media sosial, memberikan opsi pot terakota lukis tangan, serta layanan konsultasi gratis cara pemeliharaan tanaman."
+            </p>
+        </div>
+
+        <!-- Kolom Analisis / Pertanyaan Kasus -->
+        <form onsubmit="handleSaveStudiKasus(event)" class="space-y-4 text-xs md:text-sm">
+            <div class="space-y-2">
+                <label class="block font-bold text-slate-700 dark:text-slate-300">1. Peluang usaha apa yang berhasil dimanfaatkan oleh Andi?</label>
+                <textarea id="studi-q1" required class="w-full p-3 rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-700 focus:ring-2 focus:ring-agriGreen-500 focus:border-transparent outline-none transition" rows="3" placeholder="Analisis dan tulis jawaban Anda disini..."></textarea>
+            </div>
+
+            <div class="space-y-2">
+                <label class="block font-bold text-slate-700 dark:text-slate-300">2. Sikap/Karakteristik kewirausahaan apa yang ditunjukkan oleh Andi dalam kasus di atas?</label>
+                <textarea id="studi-q2" required class="w-full p-3 rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-700 focus:ring-2 focus:ring-agriGreen-500 focus:border-transparent outline-none transition" rows="3" placeholder="Analisis dan tulis jawaban Anda disini..."></textarea>
+            </div>
+
+            <div class="space-y-2">
+                <label class="block font-bold text-slate-700 dark:text-slate-300">3. Sebutkan keuntungan usaha yang didapatkan oleh Andi dari kreativitas layanannya tersebut!</label>
+                <textarea id="studi-q3" required class="w-full p-3 rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-700 focus:ring-2 focus:ring-agriGreen-500 focus:border-transparent outline-none transition" rows="3" placeholder="Analisis dan tulis jawaban Anda disini..."></textarea>
+            </div>
+
+            <div class="pt-4 flex justify-between items-center">
+                <span id="studi-save-indicator" class="text-xs text-slate-500 dark:text-slate-400"></span>
+                <button type="submit" class="bg-gradient-to-r from-agriGreen-500 to-agriGreen-600 hover:from-agriGreen-600 hover:to-agriGreen-700 text-white font-bold px-6 py-2.5 rounded-xl shadow-md transition transform active:scale-[0.98] flex items-center space-x-1.5">
+                    <i class="fa-solid fa-circle-check"></i>
+                    <span>Simpan Analisis & Kembali</span>
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- SCREEN 8: MENU 5 - GAME EDUKASI -->
+    <div id="screen-menu-game" class="hidden fade-in max-w-4xl mx-auto bg-white dark:bg-slate-800 rounded-3xl p-6 md:p-8 shadow-xl border border-slate-100 dark:border-slate-700 space-y-6">
+        <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-700 pb-4">
+            <h3 class="text-xl font-bold text-agriGreen-500 dark:text-agriGreen-100 flex items-center space-x-2">
+                <span>🎮 Game Edukasi: Pasangan Karakter Wirausaha</span>
+            </h3>
+            <div class="flex items-center space-x-2">
+                <button onclick="resetGame()" class="text-xs bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 px-3 py-1.5 rounded-lg transition font-medium text-slate-600 dark:text-slate-300">
+                    Mulai Ulang Game
+                </button>
+                <button onclick="sound.playClick(); showScreen('dashboard')" class="text-xs bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 px-3 py-1.5 rounded-lg transition font-medium text-slate-600 dark:text-slate-300">
+                    Kembali
+                </button>
+            </div>
+        </div>
+
+        <p class="text-xs md:text-sm text-slate-600 dark:text-slate-300">
+            Hubungkan nama karakteristik di kolom sebelah kiri dengan deskripsi yang paling tepat di kolom sebelah kanan dengan cara mengetuk keduanya secara bergantian.
+        </p>
+
+        <!-- Papan Game -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2">
+            <!-- Kolom Kiri: Karakteristik -->
+            <div class="space-y-3" id="game-left-col">
+                <h5 class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">A. Karakteristik</h5>
+                <!-- Dynamic cards -->
+            </div>
+
+            <!-- Kolom Kanan: Deskripsi -->
+            <div class="space-y-3" id="game-right-col">
+                <h5 class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">B. Deskripsi Sifat</h5>
+                <!-- Dynamic cards -->
+            </div>
+        </div>
+
+        <!-- Dashboard Score Game -->
+        <div class="bg-slate-50 dark:bg-slate-700 p-5 rounded-2xl flex flex-col sm:flex-row items-center justify-between gap-4 border border-slate-100 dark:border-slate-600 shadow-inner">
+            <div class="flex items-center space-x-4">
+                <div class="text-center">
+                    <span class="text-[10px] text-slate-400 block font-bold">SKOR GAME</span>
+                    <span id="game-score-box" class="text-2xl font-black text-agriGold-500">0</span>
+                </div>
+                <div class="text-center border-l border-slate-200 dark:border-slate-500 pl-4">
+                    <span class="text-[10px] text-slate-400 block font-bold">STATUS</span>
+                    <span id="game-status-box" class="text-xs font-bold text-slate-600 dark:text-slate-300">Sedang Berjalan</span>
+                </div>
+            </div>
+            
+            <button onclick="completeGameActivity()" class="bg-agriGreen-500 hover:bg-agriGreen-600 text-white font-bold px-6 py-2.5 rounded-xl text-xs transition shadow-md">
+                Klaim Skor & Selesai
+            </button>
+        </div>
+    </div>
+
+    <!-- SCREEN 9: MENU 6 - KUIS LATIHAN (5 SOAL) -->
+    <div id="screen-menu-latihan" class="hidden fade-in max-w-3xl mx-auto bg-white dark:bg-slate-800 rounded-3xl p-6 md:p-8 shadow-xl border border-slate-100 dark:border-slate-700 space-y-6">
+        <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-700 pb-4">
+            <h3 class="text-xl font-bold text-agriGreen-500 dark:text-agriGreen-100 flex items-center space-x-2">
+                <span>📝 Kuis Latihan Mandiri (5 Soal)</span>
+            </h3>
+            <button onclick="sound.playClick(); showScreen('dashboard')" class="text-xs bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 px-3 py-1.5 rounded-lg transition font-medium text-slate-600 dark:text-slate-300">
+                Kembali
+            </button>
+        </div>
+
+        <!-- Kuis Latihan Screen -->
+        <div id="latihan-quiz-view" class="space-y-6">
+            <!-- Progress Soal -->
+            <div class="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+                <span>Soal Latihan <strong id="latihan-current-index">1</strong> dari 5</span>
+                <span class="font-bold text-agriGreen-500" id="latihan-score-runtime">Skor: 0</span>
+            </div>
+
+            <!-- Pertanyaan -->
+            <div class="bg-slate-50 dark:bg-slate-700 p-5 rounded-2xl border border-slate-100 dark:border-slate-600 shadow-inner">
+                <p id="latihan-question-text" class="text-sm font-semibold text-slate-800 dark:text-slate-100 leading-relaxed">Pertanyaan Latihan</p>
+            </div>
+
+            <!-- Opsi Pilihan Jawaban -->
+            <div class="space-y-3 text-xs md:text-sm" id="latihan-options-container">
+                <!-- Opsi diisi otomatis -->
+            </div>
+
+            <!-- Feedback Alert -->
+            <div id="latihan-feedback-alert" class="hidden p-4 rounded-2xl text-xs font-bold text-center">
+                <!-- Benar atau salah -->
+            </div>
+
+            <!-- Tombol Navigasi Latihan -->
+            <div class="flex justify-end pt-2">
+                <button id="latihan-btn-next" onclick="nextLatihanSoal()" class="bg-agriGreen-500 hover:bg-agriGreen-600 text-white font-bold px-6 py-2.5 rounded-xl text-xs shadow-md transition" disabled>
+                    Lanjutkan Soal
+                </button>
+            </div>
+        </div>
+
+        <!-- Latihan Selesai View -->
+        <div id="latihan-result-view" class="hidden text-center space-y-6 py-8">
+            <div class="w-20 h-20 bg-agriGold-500/10 text-agriGold-500 rounded-full flex items-center justify-center text-4xl mx-auto shadow-inner">
+                🏆
+            </div>
+            <div>
+                <h4 class="text-xl font-bold text-slate-800 dark:text-slate-100">Kuis Latihan Selesai!</h4>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Anda telah menguji kemampuan awal konsep kewirausahaan agribisnis.</p>
+            </div>
+            <div class="max-w-xs mx-auto bg-slate-50 dark:bg-slate-700 p-4 rounded-2xl border border-slate-100 dark:border-slate-600">
+                <span class="text-[10px] text-slate-400 uppercase font-black block">Skor Latihan Anda</span>
+                <span id="latihan-final-score" class="text-4xl font-extrabold text-agriGreen-500">0</span>
+            </div>
+            <button onclick="sound.playClick(); showScreen('dashboard')" class="bg-agriGreen-500 hover:bg-agriGreen-600 text-white font-bold px-8 py-3 rounded-xl text-xs transition shadow-md">
+                Kembali ke Menu Utama
+            </button>
+        </div>
+    </div>
+
+    <!-- SCREEN 10: MENU 7 - EVALUASI KOMPREHENSIF (10 SOAL) -->
+    <div id="screen-menu-evaluasi" class="hidden fade-in max-w-3xl mx-auto bg-white dark:bg-slate-800 rounded-3xl p-6 md:p-8 shadow-xl border border-slate-100 dark:border-slate-700 space-y-6">
+        <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-700 pb-4">
+            <h3 class="text-xl font-bold text-agriGreen-500 dark:text-agriGreen-100 flex items-center space-x-2">
+                <span>📊 Ujian Evaluasi Pembelajaran (10 Soal Acak)</span>
+            </h3>
+            <button onclick="sound.playClick(); showScreen('dashboard')" class="text-xs bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 px-3 py-1.5 rounded-lg transition font-medium text-slate-600 dark:text-slate-300">
+                Kembali
+            </button>
+        </div>
+
+        <!-- Evaluasi Quiz View -->
+        <div id="evaluasi-quiz-view" class="space-y-6">
+            <!-- Progress Soal -->
+            <div class="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+                <span>Soal Evaluasi <strong id="evaluasi-current-index">1</strong> dari 10</span>
+                <span class="font-bold text-agriGold-500">Evaluasi Pembelajaran</span>
+            </div>
+
+            <!-- Pertanyaan -->
+            <div class="bg-slate-50 dark:bg-slate-700 p-5 rounded-2xl border border-slate-100 dark:border-slate-600 shadow-inner">
+                <p id="evaluasi-question-text" class="text-sm font-semibold text-slate-800 dark:text-slate-100 leading-relaxed">Pertanyaan Evaluasi</p>
+            </div>
+
+            <!-- Opsi Pilihan Jawaban -->
+            <div class="space-y-3 text-xs md:text-sm" id="evaluasi-options-container">
+                <!-- Opsi diisi otomatis -->
+            </div>
+
+            <!-- Tombol Navigasi Evaluasi -->
+            <div class="flex justify-end pt-2">
+                <button id="evaluasi-btn-next" onclick="nextEvaluasiSoal()" class="bg-agriGreen-500 hover:bg-agriGreen-600 text-white font-bold px-6 py-2.5 rounded-xl text-xs shadow-md transition" disabled>
+                    Lanjutkan Soal
+                </button>
+            </div>
+        </div>
+
+        <!-- Evaluasi Selesai View (Certificate & Category) -->
+        <div id="evaluasi-result-view" class="hidden text-center space-y-6 py-8">
+            <div class="w-20 h-20 bg-green-500/10 text-green-500 rounded-full flex items-center justify-center text-4xl mx-auto shadow-inner">
+                🌱
+            </div>
+            <div>
+                <h4 class="text-xl font-bold text-slate-800 dark:text-slate-100">Evaluasi Belajar Rampung!</h4>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Berikut adalah rekap hasil perolehan uji kompetensi agribisnis Anda.</p>
+            </div>
+
+            <!-- Scorecard and Category Badge -->
+            <div class="max-w-md mx-auto bg-slate-50 dark:bg-slate-700 p-6 rounded-3xl border border-slate-200 dark:border-slate-600 shadow-lg space-y-4">
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="text-center p-3 bg-white dark:bg-slate-800 rounded-2xl">
+                        <span class="text-[10px] text-slate-400 font-bold block">SKOR PERSENTASE</span>
+                        <span id="evaluasi-final-score" class="text-3xl font-extrabold text-agriGreen-500">0%</span>
+                    </div>
+                    <div class="text-center p-3 bg-white dark:bg-slate-800 rounded-2xl">
+                        <span class="text-[10px] text-slate-400 font-bold block">KATEGORI PRESTASI</span>
+                        <span id="evaluasi-final-category" class="text-xs font-black text-agriGold-500 block mt-2">Cukup</span>
+                    </div>
+                </div>
+
+                <div class="border-t border-slate-200 dark:border-slate-500 pt-4 flex flex-wrap gap-2 justify-center">
+                    <button onclick="window.print()" class="bg-blue-500 hover:bg-blue-600 text-white font-bold px-4 py-2 rounded-xl text-xs transition shadow-sm flex items-center space-x-1.5">
+                        <i class="fa-solid fa-print"></i>
+                        <span>Cetak Hasil Evaluasi</span>
+                    </button>
+                    <button onclick="sound.playClick(); showScreen('dashboard')" class="bg-agriGreen-500 hover:bg-agriGreen-600 text-white font-bold px-4 py-2 rounded-xl text-xs transition shadow-sm">
+                        Kembali ke Dashboard
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SCREEN 11: MENU 8 - REFLEKSI DIRI -->
+    <div id="screen-menu-refleksi" class="hidden fade-in max-w-4xl mx-auto bg-white dark:bg-slate-800 rounded-3xl p-6 md:p-8 shadow-xl border border-slate-100 dark:border-slate-700 space-y-6">
+        <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-700 pb-4">
+            <h3 class="text-xl font-bold text-agriGreen-500 dark:text-agriGreen-100 flex items-center space-x-2">
+                <span>🤔 Lembar Refleksi Pembelajaran Siswa</span>
+            </h3>
+            <button onclick="sound.playClick(); showScreen('dashboard')" class="text-xs bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 px-3 py-1.5 rounded-lg transition font-medium text-slate-600 dark:text-slate-300">
+                Kembali
+            </button>
+        </div>
+
+        <p class="text-xs md:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+            Ambil jeda waktu sejenak untuk memikirkan kembali konsep materi yang telah dipelajari. Tulis refleksi pribadi Anda secara jujur pada kolom di bawah ini:
+        </p>
+
+        <form onsubmit="handleSaveRefleksi(event)" class="space-y-4 text-xs md:text-sm">
+            <div class="space-y-2">
+                <label class="block font-bold text-slate-700 dark:text-slate-300">1. Apa bagian materi paling mendasar yang berhasil saya pelajari hari ini?</label>
+                <textarea id="refleksi-q1" required class="w-full p-3 rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-700 focus:ring-2 focus:ring-agriGreen-500 focus:border-transparent outline-none transition" rows="3" placeholder="Sebutkan ringkasan pemahaman Anda..."></textarea>
+            </div>
+
+            <div class="space-y-2">
+                <label class="block font-bold text-slate-700 dark:text-slate-300">2. Materi bagian manakah yang menurut saya paling menantang sekaligus menarik?</label>
+                <textarea id="refleksi-q2" required class="w-full p-3 rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-700 focus:ring-2 focus:ring-agriGreen-500 focus:border-transparent outline-none transition" rows="3" placeholder="Sebutkan tantangan belajar Anda..."></textarea>
+            </div>
+
+            <div class="space-y-2">
+                <label class="block font-bold text-slate-700 dark:text-slate-300">3. Bagaimana kewirausahaan agribisnis tanaman dapat berkontribusi positif bagi masa depan karier saya?</label>
+                <textarea id="refleksi-q3" required class="w-full p-3 rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-700 focus:ring-2 focus:ring-agriGreen-500 focus:border-transparent outline-none transition" rows="3" placeholder="Rencana implementasi pribadi Anda..."></textarea>
+            </div>
+
+            <div class="pt-4 flex justify-between items-center">
+                <span id="refleksi-save-indicator" class="text-xs text-slate-500 dark:text-slate-400"></span>
+                <button type="submit" class="bg-gradient-to-r from-agriGreen-500 to-agriGreen-600 hover:from-agriGreen-600 hover:to-agriGreen-700 text-white font-bold px-6 py-2.5 rounded-xl shadow-md transition transform active:scale-[0.98] flex items-center space-x-1.5">
+                    <i class="fa-solid fa-circle-check"></i>
+                    <span>Simpan Refleksi & Kembali</span>
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- SCREEN 12: MENU 9 - REKAP HASIL BELAJAR & STATS -->
+    <div id="screen-menu-hasil" class="hidden fade-in max-w-4xl mx-auto bg-white dark:bg-slate-800 rounded-3xl p-6 md:p-8 shadow-xl border border-slate-100 dark:border-slate-700 space-y-6">
+        <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-700 pb-4">
+            <h3 class="text-xl font-bold text-agriGreen-500 dark:text-agriGreen-100 flex items-center space-x-2">
+                <span>🏆 Papan Rekapitulasi Hasil Belajar</span>
+            </h3>
+            <button onclick="sound.playClick(); showScreen('dashboard')" class="text-xs bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 px-3 py-1.5 rounded-lg transition font-medium text-slate-600 dark:text-slate-300">
+                Kembali
+            </button>
+        </div>
+
+        <p class="text-xs md:text-sm text-slate-500 dark:text-slate-400">
+            Halaman ini memuat perolehan nilai, capaian tugas lapangan, rekap game, dan rangkuman aktivitas belajar Anda secara lengkap selama sesi pembelajaran ini aktif.
+        </p>
+
+        <!-- Visualisasi Grafik Ringkas (Custom SVG Progress) -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 items-center">
+            
+            <!-- Circular Progress SVG -->
+            <div class="bg-slate-50 dark:bg-slate-700 p-6 rounded-2xl flex flex-col items-center justify-center text-center space-y-3">
+                <span class="text-xs font-bold text-slate-400">PERSENTASE KETUNTASAN</span>
+                <div class="relative w-32 h-32 flex items-center justify-center">
+                    <svg class="w-full h-full transform -rotate-90">
+                        <circle cx="64" cy="64" r="50" class="stroke-slate-200 dark:stroke-slate-600" stroke-width="12" fill="transparent"/>
+                        <circle cx="64" cy="64" r="50" id="svg-progress-circle" class="stroke-agriGreen-500 transition-all duration-500" stroke-width="12" fill="transparent" stroke-dasharray="314.16" stroke-dashoffset="314.16"/>
+                    </svg>
+                    <span id="chart-percentage-text" class="absolute text-xl font-extrabold text-slate-800 dark:text-white">0%</span>
+                </div>
+                <span class="text-[10px] text-slate-500 dark:text-slate-400">Total aktivitas yang telah Anda rampungkan.</span>
+            </div>
+
+            <!-- Score Cards -->
+            <div class="md:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div class="bg-slate-50 dark:bg-slate-700 p-5 rounded-2xl border border-slate-100 dark:border-slate-600 space-y-1">
+                    <span class="text-xs text-slate-400 block font-bold">KUIS LATIHAN</span>
+                    <div class="flex items-baseline space-x-2">
+                        <span id="stats-latihan-score" class="text-3xl font-black text-agriGreen-500">0</span>
+                        <span class="text-xs text-slate-400">/ 100 Poin</span>
+                    </div>
+                </div>
+
+                <div class="bg-slate-50 dark:bg-slate-700 p-5 rounded-2xl border border-slate-100 dark:border-slate-600 space-y-1">
+                    <span class="text-xs text-slate-400 block font-bold">UJIAN EVALUASI</span>
+                    <div class="flex items-baseline space-x-2">
+                        <span id="stats-evaluasi-score" class="text-3xl font-black text-agriGold-500">-</span>
+                        <span class="text-xs text-slate-400">/ 100 Poin</span>
+                    </div>
+                </div>
+
+                <div class="bg-slate-50 dark:bg-slate-700 p-5 rounded-2xl border border-slate-100 dark:border-slate-600 space-y-1">
+                    <span class="text-xs text-slate-400 block font-bold">SKOR GAME</span>
+                    <div class="flex items-baseline space-x-2">
+                        <span id="stats-game-score" class="text-3xl font-black text-indigo-500">0</span>
+                        <span class="text-xs text-slate-400">/ 100 Poin</span>
+                    </div>
+                </div>
+
+                <div class="bg-slate-50 dark:bg-slate-700 p-5 rounded-2xl border border-slate-100 dark:border-slate-600 space-y-1">
+                    <span class="text-xs text-slate-400 block font-bold">STATUS EVALUASI</span>
+                    <div class="flex items-baseline space-x-2">
+                        <span id="stats-evaluasi-status" class="text-sm font-black text-slate-600 dark:text-slate-200">Belum Selesai</span>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- SCREEN 13: MENU 10 - PROFIL PENGEMBANG -->
+    <div id="screen-menu-profil" class="hidden fade-in max-w-2xl mx-auto bg-white dark:bg-slate-800 rounded-3xl p-6 md:p-8 shadow-xl border border-slate-100 dark:border-slate-700 space-y-6 text-center">
+        <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-700 pb-4">
+            <h3 class="text-lg font-bold text-agriGreen-500 dark:text-agriGreen-100">ℹ️ Profil Pengembang</h3>
+            <button onclick="sound.playClick(); showScreen('dashboard')" class="text-xs bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 px-3 py-1.5 rounded-lg transition font-medium text-slate-600 dark:text-slate-300">
+                Kembali
+            </button>
+        </div>
+
+        <!-- Avatar / Foto -->
+        <div class="w-32 h-32 rounded-full bg-gradient-to-tr from-agriGreen-500 to-agriGold-500 p-1.5 mx-auto shadow-lg">
+            <div class="w-full h-full bg-white dark:bg-slate-800 rounded-full flex items-center justify-center overflow-hidden">
+                <!-- Fallback Avatar SVG atau teks inisial -->
+                <i class="fa-solid fa-user-tie text-5xl text-agriGreen-500"></i>
+            </div>
+        </div>
+
+        <div class="space-y-1">
+            <h4 class="text-lg font-black text-slate-800 dark:text-white">NUR WAHID, S.P</h4>
+            <p class="text-xs text-agriGreen-500 font-bold uppercase tracking-wider">Guru Produktif Pertanian</p>
+            <p class="text-xs text-slate-400"><i class="fa-solid fa-school"></i> SMK NEGERI 1 PANGKALAN BANTENG</p>
+        </div>
+
+        <!-- Detail Deskripsi -->
+        <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed max-w-md mx-auto">
+            Aplikasi Multimedia Pembelajaran Interaktif (MPI) ini dirancang khusus guna mempermudah peserta didik kelas X SMK menguasai konsep dasar kewirausahaan modern berbasis teknologi budidaya berkelanjutan secara mandiri, aktif, dan inovatif.
+        </p>
+
+        <!-- Kontak Pengembang -->
+        <div class="border-t border-slate-100 dark:border-slate-700 pt-4 flex justify-center space-x-4 text-xs">
+            <a href="mailto:nurwahid.sp@smkn1pangkalanbanteng.sch.id" class="text-slate-500 hover:text-agriGreen-500 flex items-center space-x-1.5 transition">
+                <i class="fa-solid fa-envelope"></i>
+                <span>Email</span>
+            </a>
+            <span class="text-slate-300">|</span>
+            <span class="text-slate-500 flex items-center space-x-1.5">
+                <i class="fa-solid fa-location-dot"></i>
+                <span>Kalteng, Indonesia</span>
+            </span>
+        </div>
+    </div>
+
+</main>
+
+<!-- FOOTER SYSTEM -->
+<footer class="bg-white dark:bg-slate-800 border-t border-slate-100 dark:border-slate-700 py-4 px-4 text-center mt-auto text-[10px] md:text-xs text-slate-400 dark:text-slate-500 transition-colors duration-200">
+    <div class="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-2">
+        <span>© 2026 MPI - Konsep Kewirausahaan Bidang Agribisnis Tanaman SMK Kelas X. All Rights Reserved.</span>
+        <span class="font-semibold text-agriGreen-500">Dikembangkan untuk Kegiatan Belajar Mandiri Menggunakan Kurikulum Merdeka</span>
+    </div>
+</footer>
+
+<script>
+    // --- GANTI TEMA (DARK / LIGHT MODE) ---
+    function toggleDarkMode() {
+        sound.playClick();
+        const html = document.documentElement;
+        const icon = document.getElementById('theme-icon');
+        if (html.classList.contains('dark')) {
+            html.classList.remove('dark');
+            icon.className = "fa-solid fa-moon";
+            localStorage.setItem('theme', 'light');
+        } else {
+            html.classList.add('dark');
+            icon.className = "fa-solid fa-sun";
+            localStorage.setItem('theme', 'dark');
+        }
+    }
+
+    // --- SOUND ENGINE CONTROL ---
+    function toggleMusic() {
+        sound.playClick();
+        const icon = document.getElementById('bgm-icon');
+        if (sound.isMusicPlaying) {
+            sound.stopMusic();
+            icon.className = "fa-solid fa-volume-xmark";
+        } else {
+            sound.startMusic();
+            icon.className = "fa-solid fa-volume-high text-agriGreen-500";
+        }
+    }
+
+    // --- SELEKSI JENIS KELAMIN ---
+    function selectGender(gender) {
+        sound.playClick();
+        appState.user.gender = gender;
+        
+        // Atur styling tombol aktif
+        const maleLabel = document.getElementById('gender-male-label');
+        const femaleLabel = document.getElementById('gender-female-label');
+        const maleCheck = document.getElementById('gender-male-check');
+        const femaleCheck = document.getElementById('gender-female-check');
+
+        if (gender === 'L') {
+            maleLabel.classList.add('border-agriGreen-500', 'bg-agriGreen-50', 'dark:bg-agriGreen-900/20');
+            femaleLabel.classList.remove('border-agriGreen-500', 'bg-agriGreen-50', 'dark:bg-agriGreen-900/20');
+            maleCheck.classList.remove('hidden');
+            femaleCheck.classList.add('hidden');
+        } else {
+            femaleLabel.classList.add('border-agriGreen-500', 'bg-agriGreen-50', 'dark:bg-agriGreen-900/20');
+            maleLabel.classList.remove('border-agriGreen-500', 'bg-agriGreen-50', 'dark:bg-agriGreen-900/20');
+            femaleCheck.classList.remove('hidden');
+            maleCheck.classList.add('hidden');
+        }
+    }
+
+    // --- ALUR LOGIN & MASUK ---
+    function handleLogin(event) {
+        event.preventDefault();
+        sound.playSuccess();
+        
+        appState.user.name = document.getElementById('login-name').value;
+        appState.user.school = document.getElementById('login-school').value;
+
+        // Validasi gender
+        if (!appState.user.gender) {
+            showNotifyModal("Harap pilih jenis kelamin terlebih dahulu.");
+            return;
+        }
+
+        // Tampilkan Identitas di Header/Dashboard
+        document.getElementById('nav-user-name').innerText = appState.user.name;
+        document.getElementById('dash-user-name').innerText = appState.user.name;
+        document.getElementById('dash-user-school').innerHTML = `<i class="fa-solid fa-school text-agriGold-500"></i> ${appState.user.school}`;
+        
+        const avatarChar = appState.user.name.charAt(0).toUpperCase();
+        document.getElementById('nav-user-avatar').innerText = avatarChar;
+        document.getElementById('dash-user-avatar').innerText = avatarChar;
+
+        // Tampilkan Header Navigasi Utama
+        document.getElementById('app-navbar').classList.remove('hidden');
+
+        // Beralih ke layar Welcome
+        showScreen('welcome');
+    }
+
+    // --- SCREEN NAVIGATION SYSTEM ---
+    function showScreen(screenId) {
+        // Daftar semua ID screen utama
+        const screens = [
+            'screen-login', 'screen-welcome', 'screen-dashboard', 'screen-menu-tujuan',
+            'screen-menu-materi', 'screen-menu-video', 'screen-menu-studi',
+            'screen-menu-game', 'screen-menu-latihan', 'screen-menu-evaluasi',
+            'screen-menu-refleksi', 'screen-menu-hasil', 'screen-menu-profil'
+        ];
+
+        screens.forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.classList.add('hidden');
+        });
+
+        const targetScreen = document.getElementById(`screen-${screenId}`);
+        if (targetScreen) {
+            targetScreen.classList.remove('hidden');
+            targetScreen.classList.add('fade-in');
+        }
+
+        // Inisialisasi logika spesifik screen
+        if (screenId === 'menu-game') {
+            initGame();
+        } else if (screenId === 'menu-latihan') {
+            initLatihan();
+        } else if (screenId === 'menu-evaluasi') {
+            initEvaluasi();
+        } else if (screenId === 'menu-hasil') {
+            updateHasilBelajarPage();
+        }
+        
+        // Setiap pergantian screen, hitung ulang progres belajar
+        recalcProgress();
+    }
+
+    // --- NOTIFICATION DIALOG REPLACE ALERT ---
+    function showNotifyModal(message) {
+        const modal = document.createElement('div');
+        modal.className = "fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 fade-in";
+        modal.innerHTML = `
+            <div class="bg-white dark:bg-slate-800 rounded-3xl max-w-sm w-full p-6 text-center space-y-4 shadow-2xl border border-slate-100 dark:border-slate-700">
+                <div class="w-12 h-12 bg-agriGold-500/10 text-agriGold-500 rounded-full flex items-center justify-center text-xl mx-auto">
+                    <i class="fa-solid fa-circle-exclamation"></i>
+                </div>
+                <h4 class="font-extrabold text-sm text-slate-800 dark:text-white">Pemberitahuan</h4>
+                <p class="text-xs text-slate-500 dark:text-slate-300 leading-relaxed">${message}</p>
+                <button onclick="this.closest('.fixed').remove(); sound.playClick();" class="w-full bg-agriGreen-500 hover:bg-agriGreen-600 text-white font-bold py-2 px-4 rounded-xl text-xs transition">
+                    Mengerti
+                </button>
+            </div>
+        `;
+        document.body.appendChild(modal);
+    }
+</script>
+
+<script>
+    // --- MENGHITUNG PROGRES BELAJAR ---
+    function completeActivity(type, subIdx = null) {
+        if (type === 'tujuan') {
+            appState.progress.tujuan = true;
+        } else if (type === 'materi' && subIdx !== null) {
+            appState.progress.materiRead[subIdx] = true;
+        } else if (type === 'video') {
+            appState.progress.videoWatched = true;
+        } else if (type === 'studi') {
+            appState.progress.studiKasusDone = true;
+        } else if (type === 'game') {
+            appState.progress.gameDone = true;
+        } else if (type === 'latihan') {
+            appState.progress.latihanDone = true;
+        } else if (type === 'evaluasi') {
+            appState.progress.evaluasiDone = true;
+        } else if (type === 'refleksi') {
+            appState.progress.refleksiDone = true;
+        }
+
+        recalcProgress();
+    }
+
+    function recalcProgress() {
+        // Bobot total aktivitas:
+        // 1. Tujuan (1)
+        // 2. Materi 1-5 (5)
+        // 3. Video (1)
+        // 4. Studi Kasus (1)
+        // 5. Game Edukasi (1)
+        // 6. Kuis Latihan (1)
+        // 7. Evaluasi (1)
+        // 8. Refleksi (1)
+        // Total Bobot = 12 item kegiatan pembelajaran
+
+        const p = appState.progress;
+        let doneCount = 0;
+
+        if (p.tujuan) doneCount++;
+        p.materiRead.forEach(val => { if (val) doneCount++; });
+        if (p.videoWatched) doneCount++;
+        if (p.studiKasusDone) doneCount++;
+        if (p.gameDone) doneCount++;
+        if (p.latihanDone) doneCount++;
+        if (p.evaluasiDone) doneCount++;
+        if (p.refleksiDone) doneCount++;
+
+        const percentage = Math.round((doneCount / 12) * 100);
+
+        // Update UI
+        document.getElementById('nav-progress-percentage').innerText = `${percentage}%`;
+        document.getElementById('dash-progress-percentage').innerText = `${percentage}% Selesai`;
+        document.getElementById('dash-progress-bar').style.width = `${percentage}%`;
+
+        // Atur tanda centang (badge check) di Dashboard utama
+        toggleBadge('badge-tujuan', p.tujuan);
+        
+        // Cek apakah seluruh 5 materi sudah dibaca
+        const allMateriDone = p.materiRead.every(val => val === true);
+        toggleBadge('badge-materi', allMateriDone);
+        
+        toggleBadge('badge-video', p.videoWatched);
+        toggleBadge('badge-studi', p.studiKasusDone);
+        toggleBadge('badge-game', p.gameDone);
+        toggleBadge('badge-latihan', p.latihanDone);
+        toggleBadge('badge-evaluasi', p.evaluasiDone);
+        toggleBadge('badge-refleksi', p.refleksiDone);
+    }
+
+    function toggleBadge(elementId, show) {
+        const el = document.getElementById(elementId);
+        if (el) {
+            if (show) el.classList.remove('hidden');
+            else el.classList.add('hidden');
+        }
+    }
+</script>
+
+<script>
+    let currentMateriIndex = 0;
+
+    function switchMateriTab(index) {
+        currentMateriIndex = index;
+        completeActivity('materi', index);
+
+        // Atur state visual button tab
+        const buttons = document.querySelectorAll('.materi-tab-btn');
+        buttons.forEach((btn, idx) => {
+            if (idx === index) {
+                btn.className = "materi-tab-btn active px-4 py-3 rounded-2xl text-xs font-bold whitespace-nowrap transition shrink-0 bg-agriGreen-500 text-white shadow-md";
+            } else {
+                btn.className = "materi-tab-btn px-4 py-3 rounded-2xl text-xs font-bold whitespace-nowrap transition shrink-0 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-400";
+            }
+        });
+
+        // Sembunyikan semua pane materi, tunjukkan satu target
+        const panes = document.querySelectorAll('.materi-pane');
+        panes.forEach((pane, idx) => {
+            if (idx === index) {
+                pane.classList.remove('hidden');
+            } else {
+                pane.classList.add('hidden');
+            }
+        });
+
+        // Kontrol button navigasi materi bawah
+        const prevBtn = document.getElementById('materi-btn-prev');
+        const nextBtn = document.getElementById('materi-btn-next');
+
+        if (index === 0) {
+            prevBtn.classList.add('opacity-50', 'cursor-not-allowed');
+            prevBtn.disabled = true;
+        } else {
+            prevBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+            prevBtn.disabled = false;
+        }
+
+        if (index === 4) {
+            nextBtn.innerHTML = `<span>Selesai & Dashboard</span><i class="fa-solid fa-house"></i>`;
+        } else {
+            nextBtn.innerHTML = `<span>Materi Berikutnya</span><i class="fa-solid fa-arrow-right"></i>`;
+        }
+    }
+
+    function prevMateri() {
+        if (currentMateriIndex > 0) {
+            switchMateriTab(currentMateriIndex - 1);
+        }
+    }
+
+    function nextMateri() {
+        if (currentMateriIndex < 4) {
+            switchMateriTab(currentMateriIndex + 1);
+        } else {
+            // Jika sudah di materi terakhir dan diklik, kembali ke dashboard
+            showScreen('dashboard');
+        }
+    }
+</script>
+
+<script>
+    let videoTimer = null;
+    let videoSeconds = 0;
+    const maxVideoDuration = 195; // 3 menit 15 detik
+
+    function triggerVideoPlay() {
+        sound.playClick();
+        document.getElementById('video-screen-play').classList.add('hidden');
+        document.getElementById('video-playing-state').classList.remove('hidden');
+        
+        // Memulai hitungan simulasi playback video
+        videoSeconds = 0;
+        if (videoTimer) clearInterval(videoTimer);
+        
+        videoTimer = setInterval(() => {
+            videoSeconds += 3; // percepat laju video simulasi agar responsif bagi penguji
+            if (videoSeconds >= maxVideoDuration) {
+                videoSeconds = maxVideoDuration;
+                clearInterval(videoTimer);
+                // Rampungkan video otomatis
+                completeActivity('video');
+                showNotifyModal("Video Pembelajaran Selesai Ditonton! Progress belajar Anda telah bertambah.");
+                pauseSimulatedVideo();
+            }
+            updateVideoUI();
+        }, 300);
+    }
+
+    function updateVideoUI() {
+        const line = document.getElementById('video-progress-line');
+        const textTime = document.getElementById('video-time-indicator');
+        const textTimeline = document.getElementById('video-timeline-txt');
+
+        const percentage = (videoSeconds / maxVideoDuration) * 100;
+        line.style.width = `${percentage}%`;
+
+        // Format waktu
+        let currentMin = Math.floor(videoSeconds / 60);
+        let currentSec = videoSeconds % 60;
+        let formattedSec = currentSec < 10 ? '0' + currentSec : currentSec;
+        textTime.innerText = `${currentMin}:${formattedSec} / 3:15`;
+
+        // Simulasi perubahan judul sub-materi
+        if (videoSeconds < 60) {
+            textTimeline.innerText = "Materi: Definisi Wirausaha Agribisnis";
+        } else if (videoSeconds < 120) {
+            textTimeline.innerText = "Materi: Karakter Unggul Agropreneur";
+        } else {
+            textTimeline.innerText = "Materi: Analisis Peluang Pasar Hidroponik";
+        }
+    }
+
+    function pauseSimulatedVideo() {
+        sound.playClick();
+        if (videoTimer) clearInterval(videoTimer);
+        document.getElementById('video-screen-play').classList.remove('hidden');
+        document.getElementById('video-playing-state').classList.add('hidden');
+    }
+
+    function toggleVideoFullscreen() {
+        sound.playClick();
+        const el = document.getElementById('video-player-container');
+        if (document.fullscreenElement) {
+            document.exitFullscreen();
+        } else {
+            el.requestFullscreen().catch(() => {});
+        }
+    }
+</script>
+
+<script>
+    function handleSaveStudiKasus(event) {
+        event.preventDefault();
+        sound.playSuccess();
+
+        // Mengambil isian data jawaban
+        appState.studiKasusJawab.q1 = document.getElementById('studi-q1').value;
+        appState.studiKasusJawab.q2 = document.getElementById('studi-q2').value;
+        appState.studiKasusJawab.q3 = document.getElementById('studi-q3').value;
+
+        completeActivity('studi');
+        
+        const ind = document.getElementById('studi-save-indicator');
+        ind.innerText = "Analisis disimpan dengan sukses!";
+        setTimeout(() => ind.innerText = "", 3000);
+
+        showNotifyModal("Analisis studi kasus Anda berhasil disimpan ke dalam sesi pembelajaran.");
+        showScreen('dashboard');
+    }
+
+    function handleSaveRefleksi(event) {
+        event.preventDefault();
+        sound.playSuccess();
+
+        appState.refleksiJawab.q1 = document.getElementById('refleksi-q1').value;
+        appState.refleksiJawab.q2 = document.getElementById('refleksi-q2').value;
+        appState.refleksiJawab.q3 = document.getElementById('refleksi-q3').value;
+
+        completeActivity('refleksi');
+
+        const ind = document.getElementById('refleksi-save-indicator');
+        ind.innerText = "Lembar refleksi tersimpan!";
+        setTimeout(() => ind.innerText = "", 3000);
+
+        showNotifyModal("Umpan balik refleksi diri Anda tersimpan. Tetap tingkatkan kompetensi!");
+        showScreen('dashboard');
+    }
+</script>
+
+<script>
+    let activeLeftId = null;
+    let activeRightId = null;
+    let localGameItems = [];
+
+    function initGame() {
+        // Klon data game dan acak kolom kiri & kanan agar menantang
+        localGameItems = JSON.parse(JSON.stringify(gameData));
+        appState.progress.gameScore = 0;
+        
+        renderGameBoard();
+    }
+
+    function renderGameBoard() {
+        const leftCol = document.getElementById('game-left-col');
+        const rightCol = document.getElementById('game-right-col');
+
+        leftCol.innerHTML = `<h5 class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">A. Karakteristik</h5>`;
+        rightCol.innerHTML = `<h5 class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">B. Deskripsi Sifat</h5>`;
+
+        // Pengacakan representasi visual
+        const shuffledLeft = [...localGameItems].sort(() => Math.random() - 0.5);
+        const shuffledRight = [...localGameItems].sort(() => Math.random() - 0.5);
+
+        shuffledLeft.forEach(item => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.onclick = () => selectGameLeft(item.id);
+            btn.id = `game-left-${item.id}`;
+            
+            if (item.matched) {
+                btn.className = "w-full text-left p-3.5 bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-300 rounded-xl text-xs font-bold flex items-center justify-between border border-green-200 cursor-not-allowed";
+                btn.innerHTML = `<span>${item.left}</span> <i class="fa-solid fa-check-double"></i>`;
+                btn.disabled = true;
+            } else if (activeLeftId === item.id) {
+                btn.className = "w-full text-left p-3.5 bg-agriGold-500 text-white rounded-xl text-xs font-bold border-2 border-transparent shadow-md transform scale-[1.01]";
+                btn.innerText = item.left;
+            } else {
+                btn.className = "w-full text-left p-3.5 bg-white dark:bg-slate-700 hover:bg-slate-100 dark:hover:bg-slate-600 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-600 transition";
+                btn.innerText = item.left;
+            }
+            leftCol.appendChild(btn);
+        });
+
+        shuffledRight.forEach(item => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.onclick = () => selectGameRight(item.id);
+            btn.id = `game-right-${item.id}`;
+
+            if (item.matched) {
+                btn.className = "w-full text-left p-3.5 bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-300 rounded-xl text-xs font-bold flex items-center justify-between border border-green-200 cursor-not-allowed";
+                btn.innerHTML = `<span>${item.right}</span> <i class="fa-solid fa-check-double"></i>`;
+                btn.disabled = true;
+            } else if (activeRightId === item.id) {
+                btn.className = "w-full text-left p-3.5 bg-agriGold-500 text-white rounded-xl text-xs font-bold border-2 border-transparent shadow-md transform scale-[1.01]";
+                btn.innerText = item.right;
+            } else {
+                btn.className = "w-full text-left p-3.5 bg-white dark:bg-slate-700 hover:bg-slate-100 dark:hover:bg-slate-600 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-600 transition";
+                btn.innerText = item.right;
+            }
+            rightCol.appendChild(btn);
+        });
+
+        // Update Papan Score Runtime
+        document.getElementById('game-score-box').innerText = appState.progress.gameScore;
+    }
+
+    function selectGameLeft(id) {
+        sound.playClick();
+        activeLeftId = id;
+        checkGameMatch();
+        renderGameBoard();
+    }
+
+    function selectGameRight(id) {
+        sound.playClick();
+        activeRightId = id;
+        checkGameMatch();
+        renderGameBoard();
+    }
+
+    function checkGameMatch() {
+        if (activeLeftId && activeRightId) {
+            if (activeLeftId === activeRightId) {
+                // Pasangan Cocok!
+                sound.playSuccess();
+                localGameItems.forEach(item => {
+                    if (item.id === activeLeftId) {
+                        item.matched = true;
+                    }
+                });
+                appState.progress.gameScore += 20; // 5 pasang * 20 = 100 Poin maksimal
+            } else {
+                // Tidak cocok
+                sound.playWrong();
+            }
+
+            // Bersihkan seleksi aktif
+            activeLeftId = null;
+            activeRightId = null;
+
+            // Cek apakah game selesai sepenuhnya
+            const allMatched = localGameItems.every(val => val.matched === true);
+            if (allMatched) {
+                document.getElementById('game-status-box').innerHTML = `<span class="text-green-500 font-bold"><i class="fa-solid fa-circle-check"></i> Selesai Sempurna!</span>`;
+                completeActivity('game');
+            }
+        }
+    }
+
+    function resetGame() {
+        sound.playClick();
+        activeLeftId = null;
+        activeRightId = null;
+        document.getElementById('game-status-box').innerText = "Sedang Berjalan";
+        initGame();
+    }
+
+    function completeGameActivity() {
+        sound.playSuccess();
+        completeActivity('game');
+        showNotifyModal(`Skor game Anda (${appState.progress.gameScore}/100) telah direkam ke Hasil Belajar.`);
+        showScreen('dashboard');
+    }
+</script>
+
+<script>
+    let latihanCurrentIndex = 0;
+    let currentLatihanScore = 0;
+    let isLatihanAnswered = false;
+
+    function initLatihan() {
+        latihanCurrentIndex = 0;
+        currentLatihanScore = 0;
+        isLatihanAnswered = false;
+        appState.latihanJawaban = [];
+
+        document.getElementById('latihan-quiz-view').classList.remove('hidden');
+        document.getElementById('latihan-result-view').classList.add('hidden');
+
+        renderLatihanSoal();
+    }
+
+    function renderLatihanSoal() {
+        isLatihanAnswered = false;
+        document.getElementById('latihan-btn-next').disabled = true;
+        document.getElementById('latihan-btn-next').classList.add('opacity-50');
+
+        // Sembunyikan alert feedback
+        const alertBox = document.getElementById('latihan-feedback-alert');
+        alertBox.classList.add('hidden');
+
+        const soal = daftarLatihan[latihanCurrentIndex];
+        document.getElementById('latihan-current-index').innerText = latihanCurrentIndex + 1;
+        document.getElementById('latihan-score-runtime').innerText = `Skor: ${currentLatihanScore}`;
+        document.getElementById('latihan-question-text').innerText = soal.tanya;
+
+        // Render opsi jawaban
+        const container = document.getElementById('latihan-options-container');
+        container.innerHTML = '';
+
+        soal.opsi.forEach((opsi, idx) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.onclick = () => submitLatihanJawaban(idx);
+            btn.id = `latihan-option-${idx}`;
+            btn.className = "w-full text-left p-4 bg-slate-50 dark:bg-slate-700 hover:bg-slate-100 dark:hover:bg-slate-600 rounded-2xl border border-slate-200 dark:border-slate-600 font-medium text-xs md:text-sm flex items-center justify-between transition-all";
+            btn.innerHTML = `<span>${opsi}</span> <span class="w-6 h-6 rounded-full border border-slate-300 dark:border-slate-500 flex items-center justify-center font-bold text-xs shrink-0">${String.fromCharCode(65 + idx)}</span>`;
+            container.appendChild(btn);
+        });
+    }
+
+    function submitLatihanJawaban(jawabanIdx) {
+        if (isLatihanAnswered) return;
+        isLatihanAnswered = true;
+
+        const soal = daftarLatihan[latihanCurrentIndex];
+        appState.latihanJawaban.push(jawabanIdx);
+
+        const alertBox = document.getElementById('latihan-feedback-alert');
+        alertBox.classList.remove('hidden');
+
+        // Beri highlight jawaban yang benar & salah
+        soal.opsi.forEach((opsi, idx) => {
+            const optBtn = document.getElementById(`latihan-option-${idx}`);
+            if (idx === soal.kunci) {
+                // Jawaban Benar
+                optBtn.className = "w-full text-left p-4 bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-300 rounded-2xl border-2 border-green-500 font-bold text-xs md:text-sm flex items-center justify-between";
+                optBtn.innerHTML = `<span>${opsi}</span> <span class="w-6 h-6 bg-green-500 text-white rounded-full flex items-center justify-center shrink-0"><i class="fa-solid fa-check text-xs"></i></span>`;
+            } else if (idx === jawabanIdx) {
+                // Jawaban Salah yang dipilih pengguna
+                optBtn.className = "w-full text-left p-4 bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-300 rounded-2xl border-2 border-red-500 font-bold text-xs md:text-sm flex items-center justify-between";
+                optBtn.innerHTML = `<span>${opsi}</span> <span class="w-6 h-6 bg-red-500 text-white rounded-full flex items-center justify-center shrink-0"><i class="fa-solid fa-xmark text-xs"></i></span>`;
+            } else {
+                // Sisa opsi dinonaktifkan
+                optBtn.classList.add('opacity-40');
+                optBtn.disabled = true;
+            }
+        });
+
+        if (jawabanIdx === soal.kunci) {
+            sound.playSuccess();
+            currentLatihanScore += 20; // 5 soal * 20 = 100 Poin
+            alertBox.className = "p-4 rounded-2xl text-xs font-bold text-center bg-green-100 text-green-700 dark:bg-green-900/20 dark:text-green-300";
+            alertBox.innerHTML = `<i class="fa-solid fa-circle-check"></i> Jawaban Anda Benar! Hebat.`;
+        } else {
+            sound.playWrong();
+            alertBox.className = "p-4 rounded-2xl text-xs font-bold text-center bg-red-100 text-red-700 dark:bg-red-900/20 dark:text-red-300";
+            alertBox.innerHTML = `<i class="fa-solid fa-circle-xmark"></i> Jawaban Salah. Pelajari lagi materinya ya.`;
+        }
+
+        // Aktifkan button next
+        const nextBtn = document.getElementById('latihan-btn-next');
+        nextBtn.disabled = false;
+        nextBtn.classList.remove('opacity-50');
+        if (latihanCurrentIndex === 4) {
+            nextBtn.innerText = "Selesaikan Kuis";
+        } else {
+            nextBtn.innerText = "Lanjutkan Soal";
+        }
+    }
+
+    function nextLatihanSoal() {
+        sound.playClick();
+        if (latihanCurrentIndex < 4) {
+            latihanCurrentIndex++;
+            renderLatihanSoal();
+        } else {
+            // Selesai Kuis Latihan
+            appState.progress.latihanScore = currentLatihanScore;
+            completeActivity('latihan');
+
+            document.getElementById('latihan-quiz-view').classList.add('hidden');
+            document.getElementById('latihan-result-view').classList.remove('hidden');
+            document.getElementById('latihan-final-score').innerText = currentLatihanScore;
+        }
+    }
+</script>
+
+<script>
+    let evaluasiCurrentIndex = 0;
+    let currentEvaluasiScore = 0;
+    let isEvaluasiAnswered = false;
+
+    function initEvaluasi() {
+        evaluasiCurrentIndex = 0;
+        currentEvaluasiScore = 0;
+        isEvaluasiAnswered = false;
+        appState.evaluasiJawaban = [];
+
+        // Fitur Acak Soal Evaluasi
+        appState.evaluasiSoalAcak = [...daftarEvaluasi].sort(() => Math.random() - 0.5);
+
+        document.getElementById('evaluasi-quiz-view').classList.remove('hidden');
+        document.getElementById('evaluasi-result-view').classList.add('hidden');
+
+        renderEvaluasiSoal();
+    }
+
+    function renderEvaluasiSoal() {
+        isEvaluasiAnswered = false;
+        document.getElementById('evaluasi-btn-next').disabled = true;
+        document.getElementById('evaluasi-btn-next').classList.add('opacity-50');
+
+        const soal = appState.evaluasiSoalAcak[evaluasiCurrentIndex];
+        document.getElementById('evaluasi-current-index').innerText = evaluasiCurrentIndex + 1;
+        document.getElementById('evaluasi-question-text').innerText = soal.tanya;
+
+        const container = document.getElementById('evaluasi-options-container');
+        container.innerHTML = '';
+
+        soal.opsi.forEach((opsi, idx) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.onclick = () => selectEvaluasiJawaban(idx);
+            btn.id = `evaluasi-option-${idx}`;
+            btn.className = "w-full text-left p-4 bg-slate-50 dark:bg-slate-700 hover:bg-slate-100 dark:hover:bg-slate-600 rounded-2xl border border-slate-200 dark:border-slate-600 font-medium text-xs md:text-sm flex items-center justify-between transition-all";
+            btn.innerHTML = `<span>${opsi}</span> <span class="w-6 h-6 rounded-full border border-slate-300 dark:border-slate-500 flex items-center justify-center font-bold text-xs shrink-0">${String.fromCharCode(65 + idx)}</span>`;
+            container.appendChild(btn);
+        });
+    }
+
+    function selectEvaluasiJawaban(jawabanIdx) {
+        if (isEvaluasiAnswered) return;
+        isEvaluasiAnswered = true;
+
+        const soal = appState.evaluasiSoalAcak[evaluasiCurrentIndex];
+        appState.evaluasiJawaban.push(jawabanIdx);
+
+        // Langsung catat skor (tanpa feedback instan untuk menguji kejujuran akademis siswa di Evaluasi Akhir)
+        if (jawabanIdx === soal.kunci) {
+            currentEvaluasiScore += 10; // 10 soal * 10 = 100 Poin
+        }
+
+        // Tampilkan feedback visual pilihan aktif saja
+        soal.opsi.forEach((opsi, idx) => {
+            const optBtn = document.getElementById(`evaluasi-option-${idx}`);
+            if (idx === jawabanIdx) {
+                optBtn.className = "w-full text-left p-4 bg-agriGold-500 text-white rounded-2xl border-2 border-transparent font-bold text-xs md:text-sm flex items-center justify-between";
+            } else {
+                optBtn.classList.add('opacity-45');
+                optBtn.disabled = true;
+            }
+        });
+
+        sound.playClick();
+
+        const nextBtn = document.getElementById('evaluasi-btn-next');
+        nextBtn.disabled = false;
+        nextBtn.classList.remove('opacity-50');
+        if (evaluasiCurrentIndex === 9) {
+            nextBtn.innerText = "Kirim Hasil Evaluasi";
+        } else {
+            nextBtn.innerText = "Lanjutkan Soal";
+        }
+    }
+
+    function nextEvaluasiSoal() {
+        sound.playClick();
+        if (evaluasiCurrentIndex < 9) {
+            evaluasiCurrentIndex++;
+            renderEvaluasiSoal();
+        } else {
+            // Evaluasi Rampung
+            appState.progress.evaluasiScore = currentEvaluasiScore;
+            completeActivity('evaluasi');
+
+            document.getElementById('evaluasi-quiz-view').classList.add('hidden');
+            document.getElementById('evaluasi-result-view').classList.remove('hidden');
+
+            // Hitung Kategori Penilaian
+            let category = "Perlu Bimbingan";
+            let colorClass = "text-red-500";
+            if (currentEvaluasiScore >= 90) {
+                category = "Sangat Baik";
+                colorClass = "text-green-500";
+            } else if (currentEvaluasiScore >= 75) {
+                category = "Baik";
+                colorClass = "text-agriGreen-500";
+            } else if (currentEvaluasiScore >= 60) {
+                category = "Cukup";
+                colorClass = "text-agriGold-500";
+            }
+
+            const categoryBox = document.getElementById('evaluasi-final-category');
+            categoryBox.innerText = category;
+            categoryBox.className = `text-lg font-black block mt-2 ${colorClass}`;
+
+            document.getElementById('evaluasi-final-score').innerText = `${currentEvaluasiScore}%`;
+        }
+    }
+</script>
+
+<script>
+    function updateHasilBelajarPage() {
+        // Hitung ulang progress
+        const p = appState.progress;
+        let doneCount = 0;
+        if (p.tujuan) doneCount++;
+        p.materiRead.forEach(val => { if (val) doneCount++; });
+        if (p.videoWatched) doneCount++;
+        if (p.studiKasusDone) doneCount++;
+        if (p.gameDone) doneCount++;
+        if (p.latihanDone) doneCount++;
+        if (p.evaluasiDone) doneCount++;
+        if (p.refleksiDone) doneCount++;
+
+        const percentage = Math.round((doneCount / 12) * 100);
+
+        // Update SVG Circle Ring
+        // Stroke-dasharray = 2 * PI * r = 2 * 3.1416 * 50 = 314.16
+        const strokeDashOffset = 314.16 - (314.16 * percentage) / 100;
+        document.getElementById('svg-progress-circle').setAttribute('stroke-dashoffset', strokeDashOffset);
+        document.getElementById('chart-percentage-text').innerText = `${percentage}%`;
+
+        // Update Score Boxes
+        document.getElementById('stats-latihan-score').innerText = p.latihanScore;
+        document.getElementById('stats-game-score').innerText = p.gameScore;
+
+        if (p.evaluasiScore !== null) {
+            document.getElementById('stats-evaluasi-score').innerText = p.evaluasiScore;
+            
+            let cat = "Perlu Bimbingan";
+            if (p.evaluasiScore >= 90) cat = "Sangat Baik";
+            else if (p.evaluasiScore >= 75) cat = "Baik";
+            else if (p.evaluasiScore >= 60) cat = "Cukup";
+
+            document.getElementById('stats-evaluasi-status').innerText = cat;
+        } else {
+            document.getElementById('stats-evaluasi-score').innerText = "-";
+            document.getElementById('stats-evaluasi-status').innerText = "Belum Diikuti";
+        }
+    }
+</script>
+
+</body>
+</html>
